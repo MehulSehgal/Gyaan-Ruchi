@@ -23,6 +23,7 @@ video{width:100%;height:100%;object-fit:contain}
 .note{color:#ffd166}
 .placeholder{padding:24px}
 .placeholder .big{margin-bottom:8px}
+.sign-status{margin:8px 0;color:#ffd166;font-size:14px}
 .concepts{margin-top:24px}
 .concepts h2{font-size:24px}
 .concept-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
@@ -40,8 +41,8 @@ video{width:100%;height:100%;object-fit:contain}
 <script type="text/babel">
 const {useState} = React;
 
-// Plays one clip per gloss word, in order. A missing clip shows the word instead.
-function Player({gloss}) {
+// Plays one clip per gloss word, in order. Missing clips are labeled as prompts, not signs.
+function WordPlayer({gloss}) {
   const [i, setI] = useState(-1);
   const [missing, setMissing] = useState(false);
   const word = gloss[i];
@@ -62,6 +63,41 @@ function Player({gloss}) {
       <button key={n} className={n === i ? 'on' : ''} onClick={() => { setMissing(false); setI(n); }}>{g}</button>)}
     </div>
   </div>;
+}
+
+function SentenceVideo({signVideo, sentenceNumber}) {
+  const [failed, setFailed] = useState(false);
+  const reviewed = signVideo.status === 'approved';
+  return <>
+    <div className="stage">
+      {failed
+        ? <div className="placeholder" role="alert">
+            <span className="big">Video unavailable</span>
+            <p>Check the sentence video path in lessons.json.</p>
+          </div>
+        : <video controls playsInline preload="metadata"
+                 aria-label={`ISL video for sentence ${sentenceNumber}`}
+                 aria-describedby={`caption-${sentenceNumber}`}
+                 src={signVideo.src} onError={() => setFailed(true)} />}
+    </div>
+    <p className="sign-status" role="status">
+      {reviewed
+        ? `Reviewed by an ISL signer${signVideo.reviewer ? `: ${signVideo.reviewer}` : '.'}`
+        : 'Draft sign video — not yet reviewed by an ISL signer.'}
+    </p>
+  </>;
+}
+
+function Player({gloss, signVideo, sentenceNumber}) {
+  if (signVideo?.src) {
+    return <SentenceVideo signVideo={signVideo} sentenceNumber={sentenceNumber} />;
+  }
+  return <>
+    <p className="sign-status" role="status">
+      Sentence-level ISL video not added yet. Gloss prompts are not sign demonstrations.
+    </p>
+    <WordPlayer gloss={gloss} />
+  </>;
 }
 
 function Quiz({items, onDone}) {
@@ -93,9 +129,9 @@ function App({lesson}) {
       <div className="row">{lesson.sentences.map((_, k) =>
         <button key={k} aria-pressed={k === n} onClick={() => setN(k)}>Sentence {k + 1}</button>)}</div>
       <div className="lesson">
-        <Player key={n} gloss={s.gloss} />
+          <Player key={n} gloss={s.gloss} signVideo={s.signVideo} sentenceNumber={n + 1} />
         <div>
-          <p className="caption">{s.simple}</p>
+            <p className="caption" id={`caption-${n + 1}`}>{s.simple}</p>
           <p>Textbook style: {s.original}</p>
         </div>
       </div>

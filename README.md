@@ -2,8 +2,20 @@
 Class 8 Science lessons with simple captions and Indian Sign Language clips. Team ChillVibes, CodeSolstice.
 
 ## Run
-    python -m http.server 8000
-Open http://localhost:8000
+To browse without model generation:
+
+    python3 -m http.server 8000
+
+To enable local draft generation:
+
+    python3 -m venv .venv
+    . .venv/bin/activate
+    pip install -r requirements-model.txt
+    python server.py
+
+Open http://localhost:8000. The Gemma model weights (about 8 GB) download on
+the first generation request. The model runs locally; no sentence text is sent
+to an inference API.
 
 ## Sign clips
 Put one MP4 per gloss word in `clips/`, named exactly like the word, e.g. `clips/MILK.mp4`.
@@ -23,16 +35,31 @@ Change the status to `"approved"` only after an ISL signer reviews it; include a
 reviewer credit only with their permission. Leave `src` as `null` and the status
 as `"not-created"` when no clip exists.
 
+To import selected word clips from locally downloaded BridgeConn WebDataset tar
+shards:
+
+    python scripts/import_bridgeconn.py --glosses MILK,CURD path/to/shard_00001-train.tar
+
+The importer copies only requested glosses to `clips/`, does not overwrite
+existing clips unless `--overwrite` is passed, and writes dataset attribution.
+The dataset is about 7.2 GB across its shards; importing a gloss requires
+scanning the shard files you provide.
+
 ## How it works
 React (from a CDN, no build step) reads `lessons.json`. The player prefers a sentence-level
 video when one is configured, shows its review status, and otherwise falls back to
-per-gloss-word clips.
+per-gloss-word clips. **Generate sign sequence** asks the local Gemma adapter for
+a draft gloss; the player then plays matching imported clips in order. This
+sequences existing isolated videos; it does not synthesize continuous signing
+motion or create a new MP4 file.
 The before and after quizzes give a simple learning measure (scores are not saved after reload).
 
 ## Current limits
 - Glosses are AI-assisted drafts until an ISL signer checks them; they are not verified ISL translations.
 - Sign videos are not included yet. Gloss words are prompts, not sign demonstrations.
-- There is no sign-video generation model connected yet; sentence clips must be supplied and reviewed.
+- Unknown or unavailable gloss clips are not invented; those words show a missing-video fallback.
+- The Gemma adapter is licensed under the [Gemma Terms](https://ai.google.dev/gemma/terms).
+- Imported BridgeConn clips are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); preserve attribution and share-alike terms when redistributing them.
 - No live AI simplification or camera practice yet.
 
 ## Team and roles

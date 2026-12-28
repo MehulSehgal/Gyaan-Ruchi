@@ -14,7 +14,8 @@ React (from a CDN, no build step) reads `lessons.json`. The player plays one cli
 The before and after quizzes give a simple learning measure (scores are not saved after reload).
 
 ## Current limits
-- Glosses are drafts until a signer checks them.
+- Glosses are AI-assisted drafts until an ISL signer checks them; they are not verified ISL translations.
+- Sign videos are not included yet. Gloss words are prompts, not sign demonstrations.
 - No live AI simplification or camera practice yet.
 
 ## Team and roles

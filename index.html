@@ -21,6 +21,15 @@ video{width:100%;height:100%;object-fit:contain}
 .caption{font-size:26px;font-weight:700}
 .on{background:#ffd166;color:#262f4a}
 .note{color:#ffd166}
+.placeholder{padding:24px}
+.placeholder .big{margin-bottom:8px}
+.concepts{margin-top:24px}
+.concepts h2{font-size:24px}
+.concept-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.concept-group{background:#313b59;border-radius:16px;padding:16px}
+.concept-group h3{margin:0 0 8px;color:#ffd166}
+.concept-group ul{margin:0;padding-left:20px}
+.concept-group li+li{margin-top:8px}
 </style>
 </head>
 <body>
@@ -29,7 +38,7 @@ video{width:100%;height:100%;object-fit:contain}
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js"></script>
 <script type="text/babel">
-const {useState, useEffect} = React;
+const {useState} = React;
 
 // Plays one clip per gloss word, in order. A missing clip shows the word instead.
 function Player({gloss}) {
@@ -37,15 +46,15 @@ function Player({gloss}) {
   const [missing, setMissing] = useState(false);
   const word = gloss[i];
   const next = () => { setMissing(false); setI(n => n + 1 < gloss.length ? n + 1 : -1); };
-  useEffect(() => {
-    if (!missing) return;
-    const t = setTimeout(next, 1200);
-    return () => clearTimeout(t);
-  }, [missing, i]);
   return <div>
     <div className="stage">
       {!word ? <button onClick={() => { setMissing(false); setI(0); }}>Play signs</button>
-        : missing ? <p><span className="big">{word}</span>Sign clip not added yet</p>
+        : missing ? <div className="placeholder">
+            <span className="big">{word}</span>
+            <p>No ISL video is available for this word yet.</p>
+            <p>A gloss prompt is not a sign demonstration.</p>
+            <button onClick={next}>Next word</button>
+          </div>
         : <video key={word + i} src={`clips/${word}.mp4`} autoPlay muted playsInline
                  onEnded={next} onError={() => setMissing(true)} />}
     </div>
@@ -77,7 +86,7 @@ function App({lesson}) {
   return <>
     <h1>Gyaan Ruchi</h1>
     <p>Class 8 Science: {lesson.title}</p>
-    {!lesson.checkedBySigner && <p className="note">Draft glosses, not yet checked by an ISL signer.</p>}
+    {!lesson.checkedBySigner && <p className="note">AI-assisted glosses are drafts, not ISL translations. Sign videos must be reviewed by an ISL signer.</p>}
     <div className="row">{['Quiz before', 'Lesson', 'Quiz after'].map(t =>
       <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
     {tab === 'Lesson' ? <>
@@ -90,6 +99,15 @@ function App({lesson}) {
           <p>Textbook style: {s.original}</p>
         </div>
       </div>
+      {lesson.concepts && <section className="concepts" aria-labelledby="concept-title">
+        <h2 id="concept-title">{lesson.concepts.title}</h2>
+        <div className="concept-grid">
+          {lesson.concepts.groups.map(group => <article className="concept-group" key={group.label}>
+            <h3>{group.label}</h3>
+            <ul>{group.items.map(item => <li key={item}>{item}</li>)}</ul>
+          </article>)}
+        </div>
+      </section>}
     </> : <>
       <Quiz key={tab} items={lesson.sentences} onDone={v => setScores({...scores, [tab]: v})} />
       {tab in scores && <p>Score: {scores[tab]} of {lesson.sentences.length}</p>}

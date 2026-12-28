@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gyaan Ruchi</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#262f4a;color:#fff;font:17px/1.5 Inter,sans-serif}
+main{max-width:980px;margin:auto;padding:20px}
+h1{font:44px Anton,sans-serif;margin:0}
+button{font:inherit;color:#fff;background:#3a5a85;border:2px solid transparent;border-radius:24px;padding:8px 18px;cursor:pointer}
+button[aria-pressed=true]{background:#fff;color:#262f4a}
+button:focus-visible{outline:3px solid #ffd166}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.lesson{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.lesson{grid-template-columns:1fr}}
+.stage{aspect-ratio:4/3;background:#151b2e;border-radius:20px;display:grid;place-items:center;text-align:center;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain}
+.big{font:48px Anton,sans-serif;display:block}
+.caption{font-size:26px;font-weight:700}
+.on{background:#ffd166;color:#262f4a}
+.note{color:#ffd166}
+</style>
+</head>
+<body>
+<main id="root">Loading lesson…</main>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js"></script>
+<script type="text/babel">
+const {useState, useEffect} = React;
+
+// Plays one clip per gloss word, in order. A missing clip shows the word instead.
+function Player({gloss}) {
+  const [i, setI] = useState(-1);
+  const [missing, setMissing] = useState(false);
+  const word = gloss[i];
+  const next = () => { setMissing(false); setI(n => n + 1 < gloss.length ? n + 1 : -1); };
+  useEffect(() => {
+    if (!missing) return;
+    const t = setTimeout(next, 1200);
+    return () => clearTimeout(t);
+  }, [missing, i]);
+  return <div>
+    <div className="stage">
+      {!word ? <button onClick={() => { setMissing(false); setI(0); }}>Play signs</button>
+        : missing ? <p><span className="big">{word}</span>Sign clip not added yet</p>
+        : <video key={word + i} src={`clips/${word}.mp4`} autoPlay muted playsInline
+                 onEnded={next} onError={() => setMissing(true)} />}
+    </div>
+    <div className="row">{gloss.map((g, n) =>
+      <button key={n} className={n === i ? 'on' : ''} onClick={() => { setMissing(false); setI(n); }}>{g}</button>)}
+    </div>
+  </div>;
+}
+
+function Quiz({items, onDone}) {
+  const [picked, setPicked] = useState({});
+  const score = items.filter((s, n) => picked[n] === s.answer).length;
+  return <div>
+    {items.map((s, n) => <div key={n}>
+      <p>{s.q}</p>
+      <div className="row">{s.options.map((o, k) =>
+        <button key={o} aria-pressed={picked[n] === k} onClick={() => setPicked({...picked, [n]: k})}>{o}</button>)}
+      </div>
+    </div>)}
+    <button disabled={Object.keys(picked).length < items.length} onClick={() => onDone(score)}>Save score</button>
+  </div>;
+}
+
+function App({lesson}) {
+  const [tab, setTab] = useState('Lesson');
+  const [n, setN] = useState(0);
+  const [scores, setScores] = useState({});
+  const s = lesson.sentences[n];
+  return <>
+    <h1>Gyaan Ruchi</h1>
+    <p>Class 8 Science: {lesson.title}</p>
+    {!lesson.checkedBySigner && <p className="note">Draft glosses, not yet checked by an ISL signer.</p>}
+    <div className="row">{['Quiz before', 'Lesson', 'Quiz after'].map(t =>
+      <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
+    {tab === 'Lesson' ? <>
+      <div className="row">{lesson.sentences.map((_, k) =>
+        <button key={k} aria-pressed={k === n} onClick={() => setN(k)}>Sentence {k + 1}</button>)}</div>
+      <div className="lesson">
+        <Player key={n} gloss={s.gloss} />
+        <div>
+          <p className="caption">{s.simple}</p>
+          <p>Textbook style: {s.original}</p>
+        </div>
+      </div>
+    </> : <>
+      <Quiz key={tab} items={lesson.sentences} onDone={v => setScores({...scores, [tab]: v})} />
+      {tab in scores && <p>Score: {scores[tab]} of {lesson.sentences.length}</p>}
+      {Object.keys(scores).length === 2 && <p>Before: {scores['Quiz before']}. After: {scores['Quiz after']}.</p>}
+    </>}
+  </>;
+}
+
+fetch('lessons.json').then(r => r.json())
+  .then(lesson => ReactDOM.createRoot(document.getElementById('root')).render(<App lesson={lesson} />))
+  .catch(() => document.getElementById('root').textContent = 'Could not load lessons.json. Run the app through a local server.');
+</script>
+</body>
+</html>

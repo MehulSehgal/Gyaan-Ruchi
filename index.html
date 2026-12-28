@@ -118,7 +118,36 @@ function App({lesson}) {
   const [tab, setTab] = useState('Lesson');
   const [n, setN] = useState(0);
   const [scores, setScores] = useState({});
+  const [generatedGlosses, setGeneratedGlosses] = useState({});
+  const [generationErrors, setGenerationErrors] = useState({});
+  const [generatingSentence, setGeneratingSentence] = useState(null);
   const s = lesson.sentences[n];
+  const activeGloss = generatedGlosses[n] || s.gloss;
+  const generateSignSequence = async (sentenceIndex, text) => {
+    setGeneratingSentence(sentenceIndex);
+    setGenerationErrors(current => ({...current, [sentenceIndex]: ''}));
+    try {
+      const response = await fetch('/api/generate-gloss', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({text})
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(typeof result.error === 'string' ? result.error : `Generation failed (${response.status}).`);
+      }
+      if (result.draft !== true || !Array.isArray(result.gloss) ||
+          result.gloss.length === 0 || !result.gloss.every(word => typeof word === 'string')) {
+        throw new Error('The sign service returned an invalid draft.');
+      }
+      setGeneratedGlosses(current => ({...current, [sentenceIndex]: result.gloss}));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Sign generation failed.';
+      setGenerationErrors(current => ({...current, [sentenceIndex]: message}));
+    } finally {
+      setGeneratingSentence(null);
+    }
+  };
   return <>
     <h1>Gyaan Ruchi</h1>
     <p>Class 8 Science: {lesson.title}</p>
@@ -129,10 +158,20 @@ function App({lesson}) {
       <div className="row">{lesson.sentences.map((_, k) =>
         <button key={k} aria-pressed={k === n} onClick={() => setN(k)}>Sentence {k + 1}</button>)}</div>
       <div className="lesson">
-          <Player key={n} gloss={s.gloss} signVideo={s.signVideo} sentenceNumber={n + 1} />
+          <Player key={`${n}-${activeGloss.join('_')}`} gloss={activeGloss} signVideo={s.signVideo} sentenceNumber={n + 1} />
         <div>
             <p className="caption" id={`caption-${n + 1}`}>{s.simple}</p>
           <p>Textbook style: {s.original}</p>
+            {!s.signVideo?.src && <button
+              disabled={generatingSentence !== null}
+              onClick={() => generateSignSequence(n, s.simple)}>
+              {generatingSentence === n ? 'Generating draft…' : 'Generate sign sequence'}
+            </button>}
+            {generatedGlosses[n] && <p className="note" role="status">
+              Draft ISL gloss: {generatedGlosses[n].join(' ')}. Review it with an ISL signer;
+              select “Play signs” to play available dictionary clips.
+            </p>}
+            {generationErrors[n] && <p className="note" role="alert">{generationErrors[n]}</p>}
         </div>
       </div>
       {lesson.concepts && <section className="concepts" aria-labelledby="concept-title">

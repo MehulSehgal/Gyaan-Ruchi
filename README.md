@@ -10,13 +10,23 @@ Put one MP4 per gloss word in `clips/`, named exactly like the word, e.g. `clips
 Use your own recordings or clips you have permission to use, and credit them below.
 
 For a complete sentence, prefer a signer-recorded clip in `clips/sentences/`, such as
-`clips/sentences/sentence-1.mp4`. Set that sentence's `signVideo` metadata in
-`lessons.json` to the clip path and `status: "draft"`. Change the status to
-`"approved"` only after an ISL signer reviews it; include a reviewer credit only
-with their permission. Leave the status as `"not-created"` when no clip exists.
+`clips/sentences/sentence-1.mp4`. Set that sentence's metadata in `lessons.json`,
+for example:
+
+    "signVideo": {
+      "src": "clips/sentences/sentence-1.mp4",
+      "status": "draft",
+      "reviewer": null
+    }
+
+Change the status to `"approved"` only after an ISL signer reviews it; include a
+reviewer credit only with their permission. Leave `src` as `null` and the status
+as `"not-created"` when no clip exists.
 
 ## How it works
-React (from a CDN, no build step) reads `lessons.json`. The player plays one clip per gloss word.
+React (from a CDN, no build step) reads `lessons.json`. The player prefers a sentence-level
+video when one is configured, shows its review status, and otherwise falls back to
+per-gloss-word clips.
 The before and after quizzes give a simple learning measure (scores are not saved after reload).
 
 ## Current limits

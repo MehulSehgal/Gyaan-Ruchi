@@ -24,6 +24,9 @@ video{width:100%;height:100%;object-fit:contain}
 .clip-upload{display:inline-flex;flex-direction:column;gap:4px;background:#313b59;border:1px solid #697493;border-radius:14px;padding:12px 16px}
 .clip-upload input{max-width:100%}
 .clip-upload small{color:#d5dbeb}
+.export-panel{margin-top:16px;background:#313b59;border-radius:16px;padding:16px}
+.export-panel p{margin:8px 0}
+.export-preview{display:block;max-width:100%;margin:12px 0;border-radius:12px}
 .placeholder{padding:24px}
 .placeholder .big{margin-bottom:8px}
 .sign-status{margin:8px 0;color:#ffd166;font-size:14px}
@@ -68,6 +71,153 @@ function WordPlayer({gloss, clips}) {
   </div>;
 }
 
+async function createSignVideo(gloss, clips, onWord) {
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+    throw new Error('Video export is not supported by this browser.');
+  }
+  const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']
+    .find(type => MediaRecorder.isTypeSupported(type));
+  if (!mimeType) throw new Error('This browser cannot encode a downloadable video.');
+
+  const sources = [];
+  for (const word of gloss) {
+    const src = clips[word] || `clips/${word}.mp4`;
+    if (!src.startsWith('blob:')) {
+      let response;
+      try {
+        response = await fetch(src, {method: 'HEAD'});
+      } catch {
+        throw new Error(`Could not check the ${word} clip. Check your connection and try again.`);
+      }
+      if (!response.ok) throw new Error(`No ISL video for ${word}. Choose a signer-recorded clip named ${word}.mp4 or ${word}.webm above.`);
+    }
+    sources.push({word, src});
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1280;
+  canvas.height = 720;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Could not prepare the video canvas.');
+  const stream = canvas.captureStream(25);
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  let recorder;
+  let animation;
+  let recordingStarted = false;
+  let recordingDone;
+  let currentWord = '';
+  try {
+    recorder = new MediaRecorder(stream, {mimeType, videoBitsPerSecond: 2500000});
+    const chunks = [];
+    recordingDone = new Promise((resolve, reject) => {
+      recorder.addEventListener('dataavailable', event => {
+        if (event.data.size) chunks.push(event.data);
+      });
+      recorder.addEventListener('stop', () => resolve(new Blob(chunks, {type: mimeType})), {once: true});
+      recorder.addEventListener('error', () => reject(new Error('The browser could not finish recording the video.')), {once: true});
+    });
+    recordingDone.catch(() => {});
+    const drawFrame = () => {
+      context.fillStyle = '#151b2e';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      if (video.readyState >= 2 && video.videoWidth && video.videoHeight) {
+        const scale = Math.min(canvas.width / video.videoWidth, (canvas.height - 64) / video.videoHeight);
+        const width = video.videoWidth * scale;
+        const height = video.videoHeight * scale;
+        context.drawImage(video, (canvas.width - width) / 2, (canvas.height - 64 - height) / 2, width, height);
+      }
+      context.fillStyle = '#262f4a';
+      context.fillRect(0, canvas.height - 64, canvas.width, 64);
+      context.fillStyle = '#ffd166';
+      context.font = 'bold 30px Inter, Arial, sans-serif';
+      context.fillText(currentWord || 'Indian Sign Language', 40, canvas.height - 22);
+      animation = requestAnimationFrame(drawFrame);
+    };
+    recorder.start(250);
+    recordingStarted = true;
+    drawFrame();
+
+    for (const {word, src} of sources) {
+      currentWord = word;
+      onWord(word);
+      await new Promise((resolve, reject) => {
+        const loaded = () => resolve();
+        const failed = () => reject(new Error(`Could not load the video clip for ${word}.`));
+        video.addEventListener('loadeddata', loaded, {once: true});
+        video.addEventListener('error', failed, {once: true});
+        video.src = src;
+        video.load();
+      });
+      await new Promise((resolve, reject) => {
+        const ended = () => resolve();
+        const failed = () => reject(new Error(`Playback failed for the ${word} clip.`));
+        video.addEventListener('ended', ended, {once: true});
+        video.addEventListener('error', failed, {once: true});
+        video.play().catch(() => reject(new Error(`The ${word} clip could not be played.`)));
+      });
+    }
+    recorder.stop();
+    const blob = await recordingDone;
+    if (!blob.size) throw new Error('The browser created an empty video. Try shorter clips.');
+    return {blob, extension: mimeType.startsWith('video/mp4') ? 'mp4' : 'webm'};
+  } catch (error) {
+    if (recordingStarted) {
+      if (recorder.state !== 'inactive') recorder.stop();
+      await recordingDone.catch(() => null);
+    }
+    throw error;
+  } finally {
+    cancelAnimationFrame(animation);
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    stream.getTracks().forEach(track => track.stop());
+  }
+}
+
+function SignVideoExporter({gloss, clips, sentenceNumber}) {
+  const [working, setWorking] = useState(false);
+  const [currentWord, setCurrentWord] = useState('');
+  const [error, setError] = useState('');
+  const [download, setDownload] = useState(null);
+  useEffect(() => () => {
+    if (download) URL.revokeObjectURL(download.url);
+  }, [download]);
+  const generate = async () => {
+    setWorking(true);
+    setError('');
+    setDownload(null);
+    try {
+      const result = await createSignVideo(gloss, clips, setCurrentWord);
+      setDownload({
+        url: URL.createObjectURL(result.blob),
+        extension: result.extension
+      });
+    } catch (generationError) {
+      setError(generationError instanceof Error ? generationError.message : 'Video export failed.');
+    } finally {
+      setWorking(false);
+      setCurrentWord('');
+    }
+  };
+  return <section className="export-panel" aria-label="Create sign video">
+    <button disabled={working} onClick={generate}>
+      {working ? `Creating video${currentWord ? `: ${currentWord}` : '…'}` : 'Create downloadable sign video'}
+    </button>
+    <p>Combines signer-recorded clips for this gloss into a downloadable video. It does not invent signs.</p>
+    {error && <p className="note" role="alert">{error}</p>}
+    {download && <>
+      <video className="export-preview" controls playsInline src={download.url} aria-label={`Generated sign video for sentence ${sentenceNumber}`} />
+      <a href={download.url} download={`gyaan-ruchi-sentence-${sentenceNumber}.${download.extension}`}>
+        Download sign video ({download.extension.toUpperCase()})
+      </a>
+    </>}
+  </section>;
+}
+
 function SentenceVideo({signVideo, sentenceNumber}) {
   const [failed, setFailed] = useState(false);
   const reviewed = signVideo.status === 'approved';
@@ -100,6 +250,7 @@ function Player({gloss, signVideo, sentenceNumber, clips}) {
       Sentence-level ISL video not added yet. Gloss prompts are not sign demonstrations.
     </p>
     <WordPlayer gloss={gloss} clips={clips} />
+    <SignVideoExporter gloss={gloss} clips={clips} sentenceNumber={sentenceNumber} />
   </>;
 }
 

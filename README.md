@@ -55,19 +55,26 @@ example, `MILK.mp4`); selected files stay in the current browser session and are
 not uploaded. **Create downloadable sign video** records the available clips
 into one browser-generated video file. Every gloss needs a matching clip.
 
+If you do not have clips, use **Record this sentence in ISL** to record an ISL
+signer performing the full sentence with your camera. The browser asks permission
+only after you turn on the camera; video and recording stay in the tab and are
+never uploaded. Download a take before reloading or closing the tab. Camera
+recording needs `localhost` or HTTPS.
+
 The export sequences existing recordings; it does not translate text into ISL,
-invent signs, or synthesize continuous signing motion. Review glosses and
-recordings with an ISL signer before using them for instruction. The export
+invent signs, or synthesize continuous signing motion. Camera recording captures
+the signer; it does not create signing automatically from text. Review glosses
+and recordings with an ISL signer before using them for instruction. The export
 format depends on browser support (usually WebM).
 The before and after quizzes give a simple learning measure (scores are not saved after reload).
 
 ## Current limits
 - Glosses are AI-assisted drafts until an ISL signer checks them; they are not verified ISL translations.
-- Sign videos are not included yet. Gloss words are prompts, not sign demonstrations.
+- No sample sign videos are included. Gloss words are prompts, not sign demonstrations.
 - Unknown or unavailable gloss clips are not invented; those words show a missing-video fallback.
 - The Gemma adapter is licensed under the [Gemma Terms](https://ai.google.dev/gemma/terms).
 - Imported BridgeConn clips are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); preserve attribution and share-alike terms when redistributing them.
-- No live AI simplification or camera practice yet.
+- No automatic ISL video synthesis or live AI simplification.
 
 ## Team and roles
 TODO

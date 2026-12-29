@@ -61,6 +61,12 @@ only after you turn on the camera; video and recording stay in the tab and are
 never uploaded. Download a take before reloading or closing the tab. Camera
 recording needs `localhost` or HTTPS.
 
+The page's Content Security Policy limits app connections to this origin and
+local `blob:` videos. React and Babel are version-pinned with Subresource
+Integrity, but their script files are fetched from jsDelivr; the app does not
+send camera recordings to that CDN. A deployment requiring zero third-party
+requests should serve those libraries locally.
+
 The export sequences existing recordings; it does not translate text into ISL,
 invent signs, or synthesize continuous signing motion. Camera recording captures
 the signer; it does not create signing automatically from text. Review glosses

@@ -1,0 +1,12 @@
+{
+  "model_width": 192,
+  "attention_heads": 6,
+  "encoder_layers": 4,
+  "decoder_layers": 4,
+  "max_gloss_tokens": 128,
+  "max_frames": 1800,
+  "batch_size": 2,
+  "learning_rate": 0.0002,
+  "epochs": 20,
+  "seed": 17
+}

@@ -21,6 +21,9 @@ video{width:100%;height:100%;object-fit:contain}
 .caption{font-size:26px;font-weight:700}
 .on{background:#ffd166;color:#262f4a}
 .note{color:#ffd166}
+.clip-upload{display:inline-flex;flex-direction:column;gap:4px;background:#313b59;border:1px solid #697493;border-radius:14px;padding:12px 16px}
+.clip-upload input{max-width:100%}
+.clip-upload small{color:#d5dbeb}
 .placeholder{padding:24px}
 .placeholder .big{margin-bottom:8px}
 .sign-status{margin:8px 0;color:#ffd166;font-size:14px}
@@ -39,10 +42,10 @@ video{width:100%;height:100%;object-fit:contain}
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js"></script>
 <script type="text/babel">
-const {useState} = React;
+const {useState, useEffect} = React;
 
 // Plays one clip per gloss word, in order. Missing clips are labeled as prompts, not signs.
-function WordPlayer({gloss}) {
+function WordPlayer({gloss, clips}) {
   const [i, setI] = useState(-1);
   const [missing, setMissing] = useState(false);
   const word = gloss[i];
@@ -56,7 +59,7 @@ function WordPlayer({gloss}) {
             <p>A gloss prompt is not a sign demonstration.</p>
             <button onClick={next}>Next word</button>
           </div>
-        : <video key={word + i} src={`clips/${word}.mp4`} autoPlay muted playsInline
+        : <video key={word + i} src={clips[word] || `clips/${word}.mp4`} autoPlay muted playsInline
                  onEnded={next} onError={() => setMissing(true)} />}
     </div>
     <div className="row">{gloss.map((g, n) =>
@@ -88,7 +91,7 @@ function SentenceVideo({signVideo, sentenceNumber}) {
   </>;
 }
 
-function Player({gloss, signVideo, sentenceNumber}) {
+function Player({gloss, signVideo, sentenceNumber, clips}) {
   if (signVideo?.src) {
     return <SentenceVideo signVideo={signVideo} sentenceNumber={sentenceNumber} />;
   }
@@ -96,7 +99,7 @@ function Player({gloss, signVideo, sentenceNumber}) {
     <p className="sign-status" role="status">
       Sentence-level ISL video not added yet. Gloss prompts are not sign demonstrations.
     </p>
-    <WordPlayer gloss={gloss} />
+    <WordPlayer gloss={gloss} clips={clips} />
   </>;
 }
 
@@ -121,8 +124,31 @@ function App({lesson}) {
   const [generatedGlosses, setGeneratedGlosses] = useState({});
   const [generationErrors, setGenerationErrors] = useState({});
   const [generatingSentence, setGeneratingSentence] = useState(null);
+  const [uploadedClips, setUploadedClips] = useState({});
+  const [clipUploadMessage, setClipUploadMessage] = useState('');
   const s = lesson.sentences[n];
   const activeGloss = generatedGlosses[n] || s.gloss;
+  useEffect(() => () => {
+    Object.values(uploadedClips).forEach(url => URL.revokeObjectURL(url));
+  }, [uploadedClips]);
+  const loadLocalClips = event => {
+    const clips = {};
+    const invalid = [];
+    Array.from(event.target.files).forEach(file => {
+      const match = file.name.match(/^(.+)\.(mp4|webm)$/i);
+      const gloss = match && match[1].toUpperCase();
+      if (!gloss || !/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(gloss)) {
+        invalid.push(file.name);
+        return;
+      }
+      clips[gloss] = URL.createObjectURL(file);
+    });
+    setUploadedClips(clips);
+    setClipUploadMessage(
+      `${Object.keys(clips).length} local clip${Object.keys(clips).length === 1 ? '' : 's'} ready.` +
+      (invalid.length ? ` Skipped unsupported names: ${invalid.join(', ')}.` : '')
+    );
+  };
   const generateSignSequence = async (sentenceIndex, text) => {
     setGeneratingSentence(sentenceIndex);
     setGenerationErrors(current => ({...current, [sentenceIndex]: ''}));
@@ -152,13 +178,19 @@ function App({lesson}) {
     <h1>Gyaan Ruchi</h1>
     <p>Class 8 Science: {lesson.title}</p>
     {!lesson.checkedBySigner && <p className="note">AI-assisted glosses are drafts, not ISL translations. Sign videos must be reviewed by an ISL signer.</p>}
+    <label className="clip-upload">
+      <strong>Choose local ISL clips</strong>
+      <input type="file" accept=".mp4,.webm,video/mp4,video/webm" multiple onChange={loadLocalClips} />
+      <small>Use files named for their gloss, such as MILK.mp4. Files stay in this browser session.</small>
+    </label>
+    {clipUploadMessage && <p role="status">{clipUploadMessage}</p>}
     <div className="row">{['Quiz before', 'Lesson', 'Quiz after'].map(t =>
       <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
     {tab === 'Lesson' ? <>
       <div className="row">{lesson.sentences.map((_, k) =>
         <button key={k} aria-pressed={k === n} onClick={() => setN(k)}>Sentence {k + 1}</button>)}</div>
       <div className="lesson">
-          <Player key={`${n}-${activeGloss.join('_')}`} gloss={activeGloss} signVideo={s.signVideo} sentenceNumber={n + 1} />
+          <Player key={`${n}-${activeGloss.join('_')}`} gloss={activeGloss} signVideo={s.signVideo} sentenceNumber={n + 1} clips={uploadedClips} />
         <div>
             <p className="caption" id={`caption-${n + 1}`}>{s.simple}</p>
           <p>Textbook style: {s.original}</p>

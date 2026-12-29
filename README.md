@@ -49,9 +49,16 @@ scanning the shard files you provide.
 React (from a CDN, no build step) reads `lessons.json`. The player prefers a sentence-level
 video when one is configured, shows its review status, and otherwise falls back to
 per-gloss-word clips. **Generate sign sequence** asks the local Gemma adapter for
-a draft gloss; the player then plays matching imported clips in order. This
-sequences existing isolated videos; it does not synthesize continuous signing
-motion or create a new MP4 file.
+a draft gloss; the player then plays matching clips in order. Choose **local ISL
+clips** to use signer-recorded MP4 or WebM files named after each gloss (for
+example, `MILK.mp4`); selected files stay in the current browser session and are
+not uploaded. **Create downloadable sign video** records the available clips
+into one browser-generated video file. Every gloss needs a matching clip.
+
+The export sequences existing recordings; it does not translate text into ISL,
+invent signs, or synthesize continuous signing motion. Review glosses and
+recordings with an ISL signer before using them for instruction. The export
+format depends on browser support (usually WebM).
 The before and after quizzes give a simple learning measure (scores are not saved after reload).
 
 ## Current limits

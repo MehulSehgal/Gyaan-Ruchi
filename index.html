@@ -27,6 +27,8 @@ video{width:100%;height:100%;object-fit:contain}
 .export-panel{margin-top:16px;background:#313b59;border-radius:16px;padding:16px}
 .export-panel p{margin:8px 0}
 .export-preview{display:block;max-width:100%;margin:12px 0;border-radius:12px}
+.record-panel{margin-top:16px;background:#313b59;border-radius:16px;padding:16px}
+.camera-preview{display:block;width:100%;max-height:420px;margin:12px 0;background:#151b2e;border-radius:12px}
 .placeholder{padding:24px}
 .placeholder .big{margin-bottom:8px}
 .sign-status{margin:8px 0;color:#ffd166;font-size:14px}
@@ -45,7 +47,7 @@ video{width:100%;height:100%;object-fit:contain}
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js"></script>
 <script type="text/babel">
-const {useState, useEffect} = React;
+const {useState, useEffect, useRef} = React;
 
 // Plays one clip per gloss word, in order. Missing clips are labeled as prompts, not signs.
 function WordPlayer({gloss, clips}) {
@@ -71,12 +73,17 @@ function WordPlayer({gloss, clips}) {
   </div>;
 }
 
+function supportedRecordingType() {
+  if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== 'function') return '';
+  return ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']
+    .find(type => MediaRecorder.isTypeSupported(type)) || '';
+}
+
 async function createSignVideo(gloss, clips, onWord) {
   if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
     throw new Error('Video export is not supported by this browser.');
   }
-  const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4']
-    .find(type => MediaRecorder.isTypeSupported(type));
+  const mimeType = supportedRecordingType();
   if (!mimeType) throw new Error('This browser cannot encode a downloadable video.');
 
   const sources = [];
@@ -112,11 +119,12 @@ async function createSignVideo(gloss, clips, onWord) {
   try {
     recorder = new MediaRecorder(stream, {mimeType, videoBitsPerSecond: 2500000});
     const chunks = [];
+    const recordingType = recorder.mimeType || mimeType;
     recordingDone = new Promise((resolve, reject) => {
       recorder.addEventListener('dataavailable', event => {
         if (event.data.size) chunks.push(event.data);
       });
-      recorder.addEventListener('stop', () => resolve(new Blob(chunks, {type: mimeType})), {once: true});
+      recorder.addEventListener('stop', () => resolve(new Blob(chunks, {type: recordingType})), {once: true});
       recorder.addEventListener('error', () => reject(new Error('The browser could not finish recording the video.')), {once: true});
     });
     recordingDone.catch(() => {});
@@ -162,7 +170,7 @@ async function createSignVideo(gloss, clips, onWord) {
     recorder.stop();
     const blob = await recordingDone;
     if (!blob.size) throw new Error('The browser created an empty video. Try shorter clips.');
-    return {blob, extension: mimeType.startsWith('video/mp4') ? 'mp4' : 'webm'};
+    return {blob, extension: recordingType.startsWith('video/mp4') ? 'mp4' : 'webm'};
   } catch (error) {
     if (recordingStarted) {
       if (recorder.state !== 'inactive') recorder.stop();
@@ -226,7 +234,9 @@ function SentenceVideo({signVideo, sentenceNumber}) {
       {failed
         ? <div className="placeholder" role="alert">
             <span className="big">Video unavailable</span>
-            <p>Check the sentence video path in lessons.json.</p>
+            <p>{signVideo.src.startsWith('blob:')
+              ? 'The recording was created, but this browser could not preview it. Try downloading it.'
+              : 'Check the sentence video path in lessons.json.'}</p>
           </div>
         : <video controls playsInline preload="metadata"
                  aria-label={`ISL video for sentence ${sentenceNumber}`}
@@ -254,6 +264,126 @@ function Player({gloss, signVideo, sentenceNumber, clips}) {
   </>;
 }
 
+function SentenceRecorder({sentenceNumber, onRecorded}) {
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [error, setError] = useState('');
+  const previewRef = useRef(null);
+  const streamRef = useRef(null);
+  const recorderRef = useRef(null);
+  const activeRef = useRef(true);
+
+  useEffect(() => {
+    activeRef.current = true;
+    return () => {
+      activeRef.current = false;
+      if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+      streamRef.current?.getTracks().forEach(track => track.stop());
+    };
+  }, []);
+  useEffect(() => {
+    if (cameraOpen && previewRef.current && streamRef.current) {
+      previewRef.current.srcObject = streamRef.current;
+    }
+  }, [cameraOpen]);
+
+  const openCamera = async () => {
+    setError('');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError('Camera recording requires a supported browser on localhost or HTTPS.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {width: {ideal: 1280}, height: {ideal: 720}},
+        audio: false
+      });
+      if (!activeRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      streamRef.current = stream;
+      setCameraOpen(true);
+    } catch (cameraError) {
+      const message = cameraError instanceof Error ? cameraError.message : 'Permission was denied or no camera is available.';
+      setError(`Could not open the camera: ${message}`);
+    }
+  };
+  const closeCamera = () => {
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+    setCameraOpen(false);
+  };
+  const startRecording = () => {
+    if (!streamRef.current || !window.MediaRecorder) {
+      setError('This browser cannot record camera video.');
+      return;
+    }
+    const mimeType = supportedRecordingType();
+    if (!mimeType) {
+      setError('This browser cannot encode a camera recording.');
+      return;
+    }
+    try {
+      const recorder = new MediaRecorder(streamRef.current, {mimeType, videoBitsPerSecond: 2500000});
+      const chunks = [];
+      const recordingType = recorder.mimeType || mimeType;
+      recorder.addEventListener('dataavailable', event => {
+        if (event.data.size) chunks.push(event.data);
+      });
+      recorder.addEventListener('error', () => {
+        if (activeRef.current) {
+          setError('The browser could not record the camera video.');
+          setRecording(false);
+        }
+      }, {once: true});
+      recorder.addEventListener('stop', () => {
+        if (!activeRef.current) return;
+        const blob = new Blob(chunks, {type: recordingType});
+        if (!blob.size) {
+          setError('The camera recording was empty. Try recording again.');
+        } else {
+          const take = {
+            url: URL.createObjectURL(blob),
+            extension: recordingType.startsWith('video/mp4') ? 'mp4' : 'webm'
+          };
+          onRecorded(take, sentenceNumber);
+          setError('');
+        }
+        setRecording(false);
+      }, {once: true});
+      recorderRef.current = recorder;
+      recorder.start(250);
+      setError('');
+      setRecording(true);
+    } catch (recordingError) {
+      const message = recordingError instanceof Error ? recordingError.message : 'Unknown recording error.';
+      setError(`Could not start recording: ${message}`);
+    }
+  };
+  const stopRecording = () => {
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+  };
+
+  return <section className="record-panel" aria-label="Record an ISL sentence video">
+    <h3>Record this sentence in ISL</h3>
+    <p>Ask an ISL signer to perform the full sentence. Camera video stays in this tab, is never uploaded, and clears when you reload.</p>
+    {!cameraOpen
+      ? <button onClick={openCamera}>Turn on camera</button>
+      : <>
+          <video className="camera-preview" ref={previewRef} autoPlay muted playsInline aria-label="Local camera preview" />
+          <p role="status">{recording ? 'Recording. Click stop when the signer is done.' : 'Camera is on. Start recording when ready.'}</p>
+          <div className="row">
+            {!recording
+              ? <button onClick={startRecording}>Start recording</button>
+              : <button className="on" onClick={stopRecording}>Stop and use recording</button>}
+            <button disabled={recording} onClick={closeCamera}>Turn off camera</button>
+          </div>
+        </>}
+    {error && <p className="note" role="alert">{error}</p>}
+  </section>;
+}
+
 function Quiz({items, onDone}) {
   const [picked, setPicked] = useState({});
   const score = items.filter((s, n) => picked[n] === s.answer).length;
@@ -277,8 +407,13 @@ function App({lesson}) {
   const [generatingSentence, setGeneratingSentence] = useState(null);
   const [uploadedClips, setUploadedClips] = useState({});
   const [clipUploadMessage, setClipUploadMessage] = useState('');
+  const [recordedSentences, setRecordedSentences] = useState({});
+  const recordedUrls = useRef(new Set());
   const s = lesson.sentences[n];
   const activeGloss = generatedGlosses[n] || s.gloss;
+  useEffect(() => () => {
+    recordedUrls.current.forEach(url => URL.revokeObjectURL(url));
+  }, []);
   useEffect(() => () => {
     Object.values(uploadedClips).forEach(url => URL.revokeObjectURL(url));
   }, [uploadedClips]);
@@ -299,6 +434,15 @@ function App({lesson}) {
       `${Object.keys(clips).length} local clip${Object.keys(clips).length === 1 ? '' : 's'} ready.` +
       (invalid.length ? ` Skipped unsupported names: ${invalid.join(', ')}.` : '')
     );
+  };
+  const saveSentenceVideo = (sentenceIndex, take) => {
+    const previous = recordedSentences[sentenceIndex];
+    if (previous) {
+      URL.revokeObjectURL(previous.url);
+      recordedUrls.current.delete(previous.url);
+    }
+    recordedUrls.current.add(take.url);
+    setRecordedSentences(current => ({...current, [sentenceIndex]: take}));
   };
   const generateSignSequence = async (sentenceIndex, text) => {
     setGeneratingSentence(sentenceIndex);
@@ -341,10 +485,12 @@ function App({lesson}) {
       <div className="row">{lesson.sentences.map((_, k) =>
         <button key={k} aria-pressed={k === n} onClick={() => setN(k)}>Sentence {k + 1}</button>)}</div>
       <div className="lesson">
-          <Player key={`${n}-${activeGloss.join('_')}`} gloss={activeGloss} signVideo={s.signVideo} sentenceNumber={n + 1} clips={uploadedClips} />
+          <Player key={`${n}-${activeGloss.join('_')}`} gloss={activeGloss} signVideo={recordedSentences[n] ? {src: recordedSentences[n].url, status: 'draft', reviewer: null} : s.signVideo} sentenceNumber={n + 1} clips={uploadedClips} />
         <div>
             <p className="caption" id={`caption-${n + 1}`}>{s.simple}</p>
           <p>Textbook style: {s.original}</p>
+            <SentenceRecorder sentenceNumber={n + 1} onRecorded={(take, sentenceNumber) => saveSentenceVideo(sentenceNumber - 1, take)} />
+            {recordedSentences[n] && <p><a href={recordedSentences[n].url} download={`gyaan-ruchi-sentence-${n + 1}.${recordedSentences[n].extension}`}>Download recorded ISL video</a></p>}
             {!s.signVideo?.src && <button
               disabled={generatingSentence !== null}
               onClick={() => generateSignSequence(n, s.simple)}>

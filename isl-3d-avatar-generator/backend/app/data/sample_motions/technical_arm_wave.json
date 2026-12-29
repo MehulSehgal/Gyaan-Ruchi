@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "gloss": "TECHNICAL_DEMO_ARM_WAVE",
+  "classification": "technical-demo",
+  "fps": 30,
+  "duration": 1.8,
+  "frames": [
+    {"time": 0.0, "joints": {}},
+    {"time": 0.35, "joints": {"rightShoulder": [0.0, 0.0, 0.544639, 0.838671], "rightElbow": [0.0, 0.0, -0.247404, 0.968912]}},
+    {"time": 0.6, "joints": {"rightShoulder": [0.0, 0.0, 0.544639, 0.838671], "rightElbow": [0.0, 0.0, -0.247404, 0.968912], "rightWrist": [0.098712, -0.014919, -0.295151, 0.950184]}},
+    {"time": 0.85, "joints": {"rightShoulder": [0.0, 0.0, 0.544639, 0.838671], "rightElbow": [0.0, 0.0, -0.247404, 0.968912], "rightWrist": [-0.098712, -0.014919, 0.295151, 0.950184]}},
+    {"time": 1.1, "joints": {"rightShoulder": [0.0, 0.0, 0.544639, 0.838671], "rightElbow": [0.0, 0.0, -0.247404, 0.968912], "rightWrist": [0.098712, -0.014919, -0.295151, 0.950184]}},
+    {"time": 1.4, "joints": {"rightShoulder": [0.0, 0.0, 0.544639, 0.838671], "rightElbow": [0.0, 0.0, -0.247404, 0.968912]}},
+    {"time": 1.8, "joints": {}}
+  ]
+}

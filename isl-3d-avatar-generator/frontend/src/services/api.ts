@@ -30,5 +30,11 @@ export async function generateMotion(text: string): Promise<GenerationResult> {
   if (result.status === "generated" && (!result.motion || !validateMotion(result.motion))) {
     throw new Error("The local service returned an invalid motion clip.");
   }
+  if (
+    result.status === "generated" &&
+    (result.motion?.classification !== "verified-isl" || !result.gloss?.length)
+  ) {
+    throw new Error("The local service returned motion that is not verified ISL.");
+  }
   return result;
 }

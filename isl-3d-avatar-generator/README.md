@@ -48,17 +48,19 @@ cd ../backend && .venv/bin/python -m unittest discover -s tests -v
 ## Using the prototype
 
 1. Start with the sample Class 8 Science lesson, **How does milk become curd?**
-2. Follow **Learn**, **See it**, **Watch it**, **Sign it**, and **Check it**. The lesson includes a
-   simplified explanation, an original visual, a local signer-video player, camera-free practice,
-   and a short knowledge check with explanations.
+2. Follow **Learn**, **See it**, **Watch it**, **Sign it**, and **Check it**. In **Sign it**, enter
+   English text to check the local API and see the procedural 3D avatar. The avatar moves only when
+   an exact signer-reviewed translation and verified motion are installed. The bundled
+   `verified_examples.json` is empty, so requests currently return “unsupported” and the avatar
+   remains neutral; the technical arm-wave is never used as a sign.
 3. The lesson is a prototype draft. No signer-reviewed clip or validated translation is bundled;
    add an appropriately licensed local clip in **Watch it** to preview the player. The video stays
    in the browser and is not uploaded.
-4. Use **Prototype lab: 3D avatar and motion tools** to test the articulated avatar, technical
-   arm-wave, playback controls, local WebM recording, and text-generation endpoint. The arm-wave is
-   not an ISL sign. Since no verified examples are installed, unsupported text receives an explicit
-   “no verified translation” response.
-5. A compatible user GLB may be imported if it contains the joint names listed in
+4. The lesson includes a simplified explanation, an original visual, camera-free practice, and a
+   short knowledge check with explanations. Use **Prototype lab: 3D avatar and motion tools** to
+   test technical playback, local WebM recording, and avatar rig controls.
+5. The technical arm-wave is not an ISL sign. A compatible user GLB may be imported if it contains
+   the joint names listed in
    [MOTION_FORMAT.md](docs/MOTION_FORMAT.md).
 
 ## Add verified ISL data

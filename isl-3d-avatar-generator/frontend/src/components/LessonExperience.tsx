@@ -1,4 +1,5 @@
 import { useState } from "react";
+import LessonSigner from "./LessonSigner";
 import LocalReferenceVideo from "./LocalReferenceVideo";
 
 const steps = ["Learn", "See it", "Watch it", "Sign it", "Check it"] as const;
@@ -171,7 +172,13 @@ export default function LessonExperience() {
         {activeStep === 3 && (
           <section className="lesson-card" aria-labelledby="practice-heading">
             <p className="lesson-kicker">04 · SIGN IT</p>
-            <h3 id="practice-heading">Practise the idea in the signs you are learning</h3>
+            <h3 id="practice-heading">See the text in a signing avatar</h3>
+            <p>
+              Enter an English phrase to check for an exact signer-reviewed translation. Only
+              verified motion data can move the avatar; unsupported text is never guessed.
+            </p>
+            <LessonSigner />
+            <h4 className="practice-heading">Practise at your own pace</h4>
             <div className="practice-prompt">
               <span className="practice-label">MEANING TO PRACTISE · ENGLISH, NOT AN ISL GLOSS</span>
               <p>Helpful bacteria in warm milk help curd form.</p>

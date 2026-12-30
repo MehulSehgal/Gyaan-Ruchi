@@ -897,6 +897,146 @@ h1 {
   border-radius: 10px;
 }
 
+.signer-workspace {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.75fr) minmax(340px, 1.25fr);
+  gap: 18px;
+  margin: 20px 0 28px;
+}
+
+.signer-tools,
+.signer-avatar {
+  min-width: 0;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e0e8f0;
+  border-radius: 13px;
+}
+
+.signer-tools > label {
+  display: block;
+  margin-bottom: 8px;
+  color: #29433b;
+  font-weight: 750;
+}
+
+.signer-tools textarea {
+  display: block;
+  width: 100%;
+  min-height: 92px;
+  resize: vertical;
+  padding: 11px 12px;
+  color: #17283c;
+  background: #fbfcfe;
+  border: 1px solid #cfdbe7;
+  border-radius: 9px;
+}
+
+.signer-submit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  color: #788697;
+  font-size: 0.75rem;
+}
+
+.signer-submit-row button {
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+}
+
+.signer-privacy-note,
+.signer-review,
+.signer-empty-note {
+  margin: 10px 0;
+  color: #758294;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.signer-tools .translation-message {
+  margin: 12px 0;
+  font-size: 0.8rem;
+}
+
+.signer-gloss {
+  margin: 10px 0 4px;
+  color: #31546b;
+  font-size: 0.83rem;
+}
+
+.signer-tools .control-panel {
+  margin: 12px 0;
+  padding: 13px;
+  box-shadow: none;
+}
+
+.signer-tools .export-panel {
+  margin-top: 12px;
+  padding: 13px;
+  box-shadow: none;
+}
+
+.signer-avatar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.signer-avatar-heading h4 {
+  margin: 0 0 2px;
+  color: #29433b;
+  font-size: 0.95rem;
+}
+
+.signer-avatar-heading p {
+  margin: 0;
+  color: #788697;
+  font-size: 0.74rem;
+}
+
+.avatar-status-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  background: #d19a43;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #fff3dc;
+}
+
+.signer-avatar.has-motion .avatar-status-dot {
+  background: #3e9869;
+  box-shadow: 0 0 0 4px #e1f2e7;
+}
+
+.signer-avatar .avatar-canvas-host {
+  height: 440px;
+  min-height: 320px;
+}
+
+.signer-avatar .viewer-toolbar {
+  min-height: 46px;
+}
+
+.signer-avatar .file-picker {
+  font-size: 0.68rem;
+}
+
+.signer-avatar .viewer-hint {
+  font-size: 0.69rem;
+}
+
+.practice-heading {
+  margin: 8px 0 0;
+  color: #29433b;
+  font-size: 1rem;
+}
+
 .quiz-list {
   display: grid;
   gap: 16px;
@@ -1032,6 +1172,14 @@ h1 {
 
   .lesson-meta {
     justify-content: flex-start;
+  }
+
+  .signer-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .signer-avatar .avatar-canvas-host {
+    height: 440px;
   }
 
   .avatar-canvas-host {

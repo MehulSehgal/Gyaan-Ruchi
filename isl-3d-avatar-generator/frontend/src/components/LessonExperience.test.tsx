@@ -1,6 +1,12 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { generateMotion } from "../services/api";
 import LessonExperience from "./LessonExperience";
+
+vi.mock("./AvatarViewer", () => ({
+  default: () => <section aria-label="3D avatar viewer">Procedural avatar</section>,
+}));
+vi.mock("../services/api", () => ({ generateMotion: vi.fn() }));
 
 afterEach(cleanup);
 
@@ -20,7 +26,7 @@ describe("LessonExperience", () => {
     fireEvent.click(lessonNav.getByRole("button", { name: /Sign it/ }));
     expect(screen.getByText(/English, not an ISL gloss/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "I practised this idea" }));
-    expect(screen.getByRole("status")).toHaveTextContent(/Nice work practising/i);
+    expect(screen.getByText(/Nice work practising/i)).toBeInTheDocument();
   });
 
   it("explains incorrect answers and marks the lesson check complete when corrected", () => {
@@ -36,5 +42,30 @@ describe("LessonExperience", () => {
     fireEvent.click(screen.getByLabelText("Helpful bacteria growing in the milk"));
     fireEvent.click(screen.getByLabelText("Warmth helps the bacteria grow"));
     expect(screen.getByText("Lesson check complete")).toBeInTheDocument();
+  });
+
+  it("shows the 3D avatar and reports unsupported text without pretending it signed", async () => {
+    vi.mocked(generateMotion).mockResolvedValue({
+      status: "unsupported",
+      message: "No signer-verified translation and motion are available for this exact sentence.",
+      gloss: null,
+      motion: null,
+    });
+    render(<LessonExperience />);
+
+    const lessonNav = within(screen.getByRole("navigation", { name: "Lesson sections" }));
+    fireEvent.click(lessonNav.getByRole("button", { name: /Sign it/ }));
+    expect(screen.getByRole("region", { name: "3D avatar viewer" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("English text"), {
+      target: { value: "A new sentence with no verified translation" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Generate ISL animation" }));
+
+    await waitFor(() =>
+      expect(screen.getByText(/No signer-verified translation and motion/)).toBeInTheDocument(),
+    );
+    expect(screen.getByText(/avatar stays in a neutral pose/)).toBeInTheDocument();
+    expect(generateMotion).toHaveBeenCalledWith("A new sentence with no verified translation");
   });
 });

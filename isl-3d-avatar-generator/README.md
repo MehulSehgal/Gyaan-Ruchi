@@ -54,7 +54,11 @@ cd ../backend && .venv/bin/python -m unittest discover -s tests -v
    unsupported text receives an explicit “no verified translation” response.
 4. Record the visible avatar as WebM with the browser's MediaRecorder. The output contains the
    current avatar animation, not a generated sign.
-5. A compatible user GLB may be imported if it contains the joint names listed in
+5. To view a signer recording, choose a licensed MP4/WebM/MOV file in **Play a licensed sign
+   reference**. The video is played from a browser-local object URL and is not uploaded. Add the
+   source/license attribution in the form. This displays the recording only; it does not translate
+   the typed sentence or animate the 3D avatar.
+6. A compatible user GLB may be imported if it contains the joint names listed in
    [MOTION_FORMAT.md](docs/MOTION_FORMAT.md).
 
 ## Add verified ISL data

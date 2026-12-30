@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import AnimationControls from "./components/AnimationControls";
 import AvatarViewer from "./components/AvatarViewer";
+import LocalReferenceVideo from "./components/LocalReferenceVideo";
 import TextInput from "./components/TextInput";
 import VideoExporter from "./components/VideoExporter";
 import { MotionPlayer } from "./engine/MotionPlayer";
@@ -191,6 +192,7 @@ export default function App() {
             <span className="pose-tag">3D VIEW</span>
           </div>
           <AvatarViewer onPlaybackStatus={onPlaybackStatus} onReady={onAvatarReady} />
+          <LocalReferenceVideo />
         </section>
       </div>
 

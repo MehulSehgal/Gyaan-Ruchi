@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import AnimationControls from "./components/AnimationControls";
 import AvatarViewer from "./components/AvatarViewer";
-import LocalReferenceVideo from "./components/LocalReferenceVideo";
+import LessonExperience from "./components/LessonExperience";
 import TextInput from "./components/TextInput";
 import VideoExporter from "./components/VideoExporter";
 import { MotionPlayer } from "./engine/MotionPlayer";
@@ -127,78 +127,87 @@ export default function App() {
     <main className="app-shell">
       <header className="app-header">
         <div>
-          <p className="eyebrow">LOCAL-FIRST ACCESSIBILITY PROTOTYPE</p>
-          <h1>ISL 3D Avatar Generator</h1>
+          <p className="eyebrow">ACCESSIBLE LEARNING · LOCAL-FIRST PROTOTYPE</p>
+          <h1>Gyaan Ruchi</h1>
           <p className="subtitle">
-            A procedural avatar and verified-motion player. No sign data is invented when a validated
-            translation is missing.
+            NCERT learning made more visual for Deaf students, with space for signer-reviewed ISL
+            lessons.
           </p>
         </div>
         <span className="local-badge"><span aria-hidden="true" /> Runs on this device</span>
       </header>
 
-      <div className="workspace">
-        <aside className="sidebar">
-          <TextInput busy={busy} onSubmit={submitText} />
-          <div className={`translation-message ${messageKind}`} aria-live="polite" role={messageKind === "error" ? "alert" : "status"}>
-            <strong>{messageKind === "error" ? "Unable to generate" : "Translation status"}</strong>
-            <span>{message}</span>
-          </div>
-          <section className="demo-card">
-            <div className="demo-card-heading">
-              <span className="demo-icon" aria-hidden="true">↗</span>
-              <div>
-                <h2>Test the 3D motion system</h2>
-                <p>Technical animation only — not an ISL sign</p>
+      <LessonExperience />
+
+      <details className="prototype-lab">
+        <summary>
+          <span>
+            <strong>Prototype lab: 3D avatar and motion tools</strong>
+            <small>Technical demo only — this is not an ISL lesson or translation.</small>
+          </span>
+        </summary>
+        <div className="workspace">
+          <aside className="sidebar">
+            <TextInput busy={busy} onSubmit={submitText} />
+            <div className={`translation-message ${messageKind}`} aria-live="polite" role={messageKind === "error" ? "alert" : "status"}>
+              <strong>{messageKind === "error" ? "Unable to generate" : "Translation status"}</strong>
+              <span>{message}</span>
+            </div>
+            <section className="demo-card">
+              <div className="demo-card-heading">
+                <span className="demo-icon" aria-hidden="true">↗</span>
+                <div>
+                  <h2>Test the 3D motion system</h2>
+                  <p>Technical animation only — not an ISL sign</p>
+                </div>
               </div>
+              <button className="demo-button" onClick={() => {
+                loadMotion(technicalArmWave);
+                setMessage("Technical arm-wave demo loaded. This is not a translation and is not valid ISL.");
+                setMessageKind("info");
+              }} type="button">
+                Load technical arm-wave demo
+              </button>
+            </section>
+
+            <AnimationControls
+              loop={loop}
+              onLoopChange={changeLoop}
+              onPause={pause}
+              onPlay={play}
+              onReset={reset}
+              onResume={resume}
+              onSpeedChange={changeSpeed}
+              speed={playbackSpeed}
+              status={playbackStatus}
+            />
+            <VideoExporter canvas={canvas} />
+            {currentMotion && (
+              <p className="motion-caption">
+                Current motion: <strong>{currentMotion.gloss}</strong>
+                {currentMotion.classification === "technical-demo" && " · technical demo, not ISL"}
+                {currentMotion.classification === "verified-isl" && currentMotion.reviewed_by &&
+                  ` · reviewed by ${currentMotion.reviewed_by}`}
+              </p>
+            )}
+          </aside>
+
+          <section className="avatar-column">
+            <div className="avatar-heading">
+              <div>
+                <h2>Avatar preview</h2>
+                <p>Neutral pose · articulated shoulders, elbows, wrists, fingers, hips, knees and ankles</p>
+              </div>
+              <span className="pose-tag">3D VIEW</span>
             </div>
-            <button className="demo-button" onClick={() => {
-              loadMotion(technicalArmWave);
-              setMessage("Technical arm-wave demo loaded. This is not a translation and is not valid ISL.");
-              setMessageKind("info");
-            }} type="button">
-              Load technical arm-wave demo
-            </button>
+            <AvatarViewer onPlaybackStatus={onPlaybackStatus} onReady={onAvatarReady} />
           </section>
-
-          <AnimationControls
-            loop={loop}
-            onLoopChange={changeLoop}
-            onPause={pause}
-            onPlay={play}
-            onReset={reset}
-            onResume={resume}
-            onSpeedChange={changeSpeed}
-            speed={playbackSpeed}
-            status={playbackStatus}
-          />
-          <VideoExporter canvas={canvas} />
-          {currentMotion && (
-            <p className="motion-caption">
-              Current motion: <strong>{currentMotion.gloss}</strong>
-              {currentMotion.classification === "technical-demo" && " · technical demo, not ISL"}
-              {currentMotion.classification === "verified-isl" && currentMotion.reviewed_by &&
-                ` · reviewed by ${currentMotion.reviewed_by}`}
-            </p>
-          )}
-        </aside>
-
-        <section className="avatar-column">
-          <div className="avatar-heading">
-            <div>
-              <h2>Avatar preview</h2>
-              <p>Neutral pose · articulated shoulders, elbows, wrists, fingers, hips, knees and ankles</p>
-            </div>
-            <span className="pose-tag">3D VIEW</span>
-          </div>
-          <AvatarViewer onPlaybackStatus={onPlaybackStatus} onReady={onAvatarReady} />
-          <LocalReferenceVideo />
-        </section>
-      </div>
+        </div>
+      </details>
 
       <footer className="app-footer">
-        ISL translations and motions require signer-reviewed data. This prototype does not claim
-        technical-demo motions are sign language.
+        Lesson text is a prototype draft. Sign videos, ISL glosses, and signing feedback require
+        appropriate content and Deaf educator review.
       </footer>
     </main>
   );

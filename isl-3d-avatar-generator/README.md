@@ -47,18 +47,18 @@ cd ../backend && .venv/bin/python -m unittest discover -s tests -v
 
 ## Using the prototype
 
-1. The avatar opens in a neutral standing pose. Drag to orbit and scroll to zoom.
-2. **Technical demo (not ISL)** plays a labelled arm movement so the rig, interpolation, playback
-   speed, pause, reset, and video recording can be tested without claiming a sign translation.
-3. Entering text calls the local `/api/generate` endpoint. Since no verified examples are installed,
-   unsupported text receives an explicit “no verified translation” response.
-4. Record the visible avatar as WebM with the browser's MediaRecorder. The output contains the
-   current avatar animation, not a generated sign.
-5. To view a signer recording, choose a licensed MP4/WebM/MOV file in **Play a licensed sign
-   reference**. The video is played from a browser-local object URL and is not uploaded. Add the
-   source/license attribution in the form. This displays the recording only; it does not translate
-   the typed sentence or animate the 3D avatar.
-6. A compatible user GLB may be imported if it contains the joint names listed in
+1. Start with the sample Class 8 Science lesson, **How does milk become curd?**
+2. Follow **Learn**, **See it**, **Watch it**, **Sign it**, and **Check it**. The lesson includes a
+   simplified explanation, an original visual, a local signer-video player, camera-free practice,
+   and a short knowledge check with explanations.
+3. The lesson is a prototype draft. No signer-reviewed clip or validated translation is bundled;
+   add an appropriately licensed local clip in **Watch it** to preview the player. The video stays
+   in the browser and is not uploaded.
+4. Use **Prototype lab: 3D avatar and motion tools** to test the articulated avatar, technical
+   arm-wave, playback controls, local WebM recording, and text-generation endpoint. The arm-wave is
+   not an ISL sign. Since no verified examples are installed, unsupported text receives an explicit
+   “no verified translation” response.
+5. A compatible user GLB may be imported if it contains the joint names listed in
    [MOTION_FORMAT.md](docs/MOTION_FORMAT.md).
 
 ## Add verified ISL data

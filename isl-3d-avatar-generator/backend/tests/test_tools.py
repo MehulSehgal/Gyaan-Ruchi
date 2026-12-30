@@ -54,6 +54,30 @@ class MotionToolTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 convert_landmarks(source, output, "TEST")
 
+    def test_retarget_can_mark_source_derived_motion_unverified(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "landmarks.json"
+            output = Path(directory) / "motion.json"
+            source.write_text(
+                json.dumps(
+                    {
+                        "fps": 30,
+                        "duration": 1 / 30,
+                        "frames": [{"time": 0, "pose_landmarks": sample_pose(), "hands": []}],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            convert_landmarks(
+                source,
+                output,
+                "HELLO YOU HOW",
+                classification="source-derived-unverified",
+            )
+            motion = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(motion["classification"], "source-derived-unverified")
+            self.assertIsNone(motion["reviewed_by"])
+
     def test_retarget_rejects_wrong_top_level_shape_and_bad_timestamps(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "landmarks.json"

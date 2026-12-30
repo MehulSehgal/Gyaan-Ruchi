@@ -65,7 +65,51 @@ describe("LessonExperience", () => {
     await waitFor(() =>
       expect(screen.getByText(/No signer-verified translation and motion/)).toBeInTheDocument(),
     );
-    expect(screen.getByText(/avatar stays in a neutral pose/)).toBeInTheDocument();
+    expect(screen.getByText(/Other unsupported text leaves the avatar neutral/)).toBeInTheDocument();
     expect(generateMotion).toHaveBeenCalledWith("A new sentence with no verified translation");
+  });
+
+  it("labels the source-derived research sample as unverified", async () => {
+    vi.mocked(generateMotion).mockResolvedValue({
+      status: "research-demo",
+      message: "Research preview; not reviewed by a Deaf ISL educator.",
+      gloss: ["hello", "you", "how?"],
+      motion: {
+        schema_version: 1,
+        gloss: "HELLO YOU HOW",
+        classification: "source-derived-unverified",
+        fps: 30,
+        duration: 0.5,
+        frames: [
+          { time: 0, joints: {} },
+          { time: 0.5, joints: {} },
+        ],
+      },
+      source: {
+        dataset: "ISLVT",
+        attribution: "Waghmare and Deshpande, ISLVT",
+        doi: "10.17632/98mzk82wbb.1",
+        license: "CC BY 4.0",
+        url: "https://data.mendeley.com/datasets/98mzk82wbb/1",
+      },
+    });
+    render(<LessonExperience />);
+
+    fireEvent.click(
+      within(screen.getByRole("navigation", { name: "Lesson sections" }))
+        .getByRole("button", { name: /Sign it/ }),
+    );
+    fireEvent.change(screen.getByLabelText("English text"), {
+      target: { value: "hello how are you" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Generate ISL animation" }));
+
+    expect(await screen.findByText("Research preview · unverified")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Dataset source" })).toHaveAttribute(
+      "href",
+      "https://data.mendeley.com/datasets/98mzk82wbb/1",
+    );
+    expect(screen.getByText(/Playing unverified source-derived motion/)).toBeInTheDocument();
+    expect(generateMotion).toHaveBeenCalledWith("hello how are you");
   });
 });

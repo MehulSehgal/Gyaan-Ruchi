@@ -2,10 +2,17 @@ import type { MotionClip } from "../engine/types";
 import { validateMotion } from "../engine/validation";
 
 export interface GenerationResult {
-  status: "generated" | "unsupported";
+  status: "generated" | "research-demo" | "unsupported";
   message: string;
   gloss: string[] | null;
   motion: MotionClip | null;
+  source?: {
+    dataset: string;
+    attribution: string;
+    doi: string;
+    license: string;
+    url: string;
+  } | null;
 }
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -27,7 +34,10 @@ export async function generateMotion(text: string): Promise<GenerationResult> {
     body: JSON.stringify({ text }),
   });
   const result = await readJson<GenerationResult>(response);
-  if (result.status === "generated" && (!result.motion || !validateMotion(result.motion))) {
+  if (
+    result.status !== "unsupported" &&
+    (!result.motion || !validateMotion(result.motion))
+  ) {
     throw new Error("The local service returned an invalid motion clip.");
   }
   if (
@@ -35,6 +45,27 @@ export async function generateMotion(text: string): Promise<GenerationResult> {
     (result.motion?.classification !== "verified-isl" || !result.gloss?.length)
   ) {
     throw new Error("The local service returned motion that is not verified ISL.");
+  }
+  const hasCompleteResearchSource = Boolean(
+    result.source &&
+      [
+        result.source.dataset,
+        result.source.attribution,
+        result.source.doi,
+        result.source.license,
+        result.source.url,
+      ].every((field) => typeof field === "string" && field.trim().length > 0) &&
+      result.source.url.startsWith("https://"),
+  );
+  if (
+    result.status === "research-demo" &&
+    (
+      result.motion?.classification !== "source-derived-unverified" ||
+      !result.gloss?.length ||
+      !hasCompleteResearchSource
+    )
+  ) {
+    throw new Error("The local service returned an invalid ISLVT research preview.");
   }
   return result;
 }

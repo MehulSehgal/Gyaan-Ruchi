@@ -58,7 +58,7 @@ class MotionClip(BaseModel):
 
     schema_version: Literal[1]
     gloss: str = Field(min_length=1, max_length=120)
-    classification: Literal["technical-demo", "verified-isl"]
+    classification: Literal["technical-demo", "source-derived-unverified", "verified-isl"]
     fps: int = Field(ge=1, le=120)
     duration: float = Field(gt=0, le=MAX_MOTION_SECONDS)
     frames: list[MotionFrame] = Field(min_length=1, max_length=MAX_MOTION_FRAMES)
@@ -88,5 +88,5 @@ class MotionClip(BaseModel):
 
 class MotionUploadResponse(BaseModel):
     motion_id: str
-    classification: Literal["technical-demo", "verified-isl"]
+    classification: Literal["technical-demo", "source-derived-unverified", "verified-isl"]
     message: str

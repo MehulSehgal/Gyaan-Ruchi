@@ -13,6 +13,7 @@ from app.services.translation import DATA_DIR
 router = APIRouter(tags=["motion"])
 SAMPLE_MOTION_DIR = DATA_DIR / "sample_motions"
 VERIFIED_MOTION_DIR = DATA_DIR / "verified_motions"
+RESEARCH_MOTION_DIR = DATA_DIR / "research_motions"
 USER_MOTION_DIR = DATA_DIR / "user_motions"
 
 
@@ -65,6 +66,7 @@ def list_motions() -> list[dict[str, str]]:
     for folder, category in (
         (SAMPLE_MOTION_DIR, "technical-demo"),
         (VERIFIED_MOTION_DIR, "verified-isl"),
+        (RESEARCH_MOTION_DIR, "source-derived-unverified"),
         (USER_MOTION_DIR, "user-upload"),
     ):
         if not folder.is_dir():

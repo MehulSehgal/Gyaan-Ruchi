@@ -44,7 +44,9 @@ export function validateMotion(value: unknown): value is MotionClip {
     typeof value.gloss !== "string" ||
     value.gloss.length < 1 ||
     value.gloss.length > 120 ||
-    (value.classification !== "technical-demo" && value.classification !== "verified-isl") ||
+    (value.classification !== "technical-demo" &&
+      value.classification !== "source-derived-unverified" &&
+      value.classification !== "verified-isl") ||
     typeof value.fps !== "number" ||
     !Number.isFinite(value.fps) ||
     value.fps < 1 ||

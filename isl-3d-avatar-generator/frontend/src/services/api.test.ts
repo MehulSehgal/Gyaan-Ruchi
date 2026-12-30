@@ -36,4 +36,47 @@ describe("generateMotion", () => {
 
     await expect(generateMotion("Hello")).rejects.toThrow("not verified ISL");
   });
+
+  it("accepts only attributed source-derived motion for a research preview", async () => {
+    const payload = {
+      status: "research-demo",
+      message: "Unverified research preview.",
+      gloss: ["hello", "you", "how?"],
+      motion: {
+        ...technicalArmWave,
+        classification: "source-derived-unverified",
+      },
+      source: {
+        dataset: "ISLVT",
+        attribution: "Waghmare and Deshpande",
+        doi: "10.17632/98mzk82wbb.1",
+        license: "CC BY 4.0",
+        url: "https://data.mendeley.com/datasets/98mzk82wbb/1",
+      },
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(payload))));
+
+    await expect(generateMotion("hello how are you")).resolves.toEqual(payload);
+  });
+
+  it("rejects technical demo motion mislabeled as a research preview", async () => {
+    const payload = {
+      status: "research-demo",
+      message: "Unverified research preview.",
+      gloss: ["hello", "you", "how?"],
+      motion: technicalArmWave,
+      source: {
+        dataset: "ISLVT",
+        attribution: "Waghmare and Deshpande",
+        doi: "10.17632/98mzk82wbb.1",
+        license: "CC BY 4.0",
+        url: "https://data.mendeley.com/datasets/98mzk82wbb/1",
+      },
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(payload))));
+
+    await expect(generateMotion("hello how are you")).rejects.toThrow(
+      "invalid ISLVT research preview",
+    );
+  });
 });

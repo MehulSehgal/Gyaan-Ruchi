@@ -1,6 +1,9 @@
 export type QuaternionTuple = [number, number, number, number];
 
-export type MotionClassification = "technical-demo" | "verified-isl";
+export type MotionClassification =
+  | "technical-demo"
+  | "source-derived-unverified"
+  | "verified-isl";
 
 export interface MotionFrame {
   time: number;

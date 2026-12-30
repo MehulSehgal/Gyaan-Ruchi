@@ -174,8 +174,8 @@ export default function LessonExperience() {
             <p className="lesson-kicker">04 · SIGN IT</p>
             <h3 id="practice-heading">See the text in a signing avatar</h3>
             <p>
-              Enter an English phrase to check for an exact signer-reviewed translation. Only
-              verified motion data can move the avatar; unsupported text is never guessed.
+              Enter an English phrase to check for an exact signer-reviewed translation or the
+              clearly labelled ISLVT research sample. Unsupported text is never guessed.
             </p>
             <LessonSigner />
             <h4 className="practice-heading">Practise at your own pace</h4>

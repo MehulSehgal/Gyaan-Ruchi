@@ -8,6 +8,7 @@ import json
 import math
 import sys
 from pathlib import Path
+from typing import Literal
 
 BACKEND = Path(__file__).resolve().parents[1] / "backend"
 sys.path.insert(0, str(BACKEND))
@@ -21,6 +22,7 @@ def convert_landmarks(
     output_path: Path,
     label: str,
     overwrite: bool = False,
+    classification: Literal["technical-demo", "source-derived-unverified"] = "technical-demo",
 ) -> Path:
     if not input_path.is_file():
         raise FileNotFoundError(f"Landmark file not found: {input_path}")
@@ -86,7 +88,7 @@ def convert_landmarks(
         {
             "schema_version": 1,
             "gloss": label,
-            "classification": "technical-demo",
+            "classification": classification,
             "fps": fps,
             "duration": duration,
             "frames": frames,
@@ -103,14 +105,28 @@ def main() -> int:
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--label", default="UNVERIFIED_CAPTURE")
+    parser.add_argument(
+        "--classification",
+        choices=("technical-demo", "source-derived-unverified"),
+        default="technical-demo",
+    )
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
     try:
-        output = convert_landmarks(args.input, args.output, args.label, args.overwrite)
+        output = convert_landmarks(
+            args.input,
+            args.output,
+            args.label,
+            args.overwrite,
+            args.classification,
+        )
     except (FileNotFoundError, FileExistsError, OSError, ValueError, json.JSONDecodeError) as error:
         print(f"Retargeting failed: {error}", file=sys.stderr)
         return 1
-    print(f"Saved unverified technical motion to {output}; signer review is still required.")
+    if args.classification == "source-derived-unverified":
+        print(f"Saved source-derived research motion to {output}; Deaf ISL review is still required.")
+    else:
+        print(f"Saved unverified technical motion to {output}; signer review is still required.")
     return 0
 
 

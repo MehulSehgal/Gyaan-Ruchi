@@ -3,11 +3,12 @@
 A local-first prototype for rendering structured motion on an articulated Three.js avatar.
 The current project contains a procedural neutral avatar, a technical-only arm-wave animation,
 motion validation/playback, browser WebM recording, a local FastAPI API, and a MediaPipe Tasks
-landmark extraction scaffold.
+landmark extraction scaffold. One exact ISLVT research sample can play when its locally generated
+retargeted motion is installed; it is explicitly unverified.
 
-**It does not currently translate English into verified ISL or generate ISL motion.** No licensed
-ISL motion dataset, verified sign examples, or trained gloss-to-motion model is included. The
-technical arm wave exists only to exercise the rig and player; it is not an ISL sign.
+**It does not currently translate arbitrary English into ISL or generate verified ISL motion.**
+No signer-reviewed examples or trained gloss-to-motion model is included. The technical arm wave
+exists only to exercise the rig and player; it is not an ISL sign.
 
 ## Requirements
 
@@ -50,9 +51,11 @@ cd ../backend && .venv/bin/python -m unittest discover -s tests -v
 1. Start with the sample Class 8 Science lesson, **How does milk become curd?**
 2. Follow **Learn**, **See it**, **Watch it**, **Sign it**, and **Check it**. In **Sign it**, enter
    English text to check the local API and see the procedural 3D avatar. The avatar moves only when
-   an exact signer-reviewed translation and verified motion are installed. The bundled
-   `verified_examples.json` is empty, so requests currently return “unsupported” and the avatar
-   remains neutral; the technical arm-wave is never used as a sign.
+   an exact signer-reviewed translation and verified motion are installed, or for the single exact
+   ISLVT research sample **“hello how are you”** when its local motion asset is installed. That
+   sample is source-derived, not reviewed by a Deaf ISL educator, may be inaccurate, and is not for
+   teaching. Other unsupported text leaves the avatar neutral; the technical arm-wave is never
+   used as a sign.
 3. The lesson is a prototype draft. No signer-reviewed clip or validated translation is bundled;
    add an appropriately licensed local clip in **Watch it** to preview the player. The video stays
    in the browser and is not uploaded.
@@ -89,6 +92,6 @@ them.
 ## Status
 
 The procedural avatar, rig, JSON motion engine, local API, unsupported-input handling, and WebM
-export are prototype features. English-to-ISL translation, validated motion, realistic signing,
+export are prototype features. General English-to-ISL translation, validated motion, realistic signing,
 individual-finger sign data, facial grammar, and trained AI generation need licensed data and
 ISL-expert review before they can be claimed as supported.

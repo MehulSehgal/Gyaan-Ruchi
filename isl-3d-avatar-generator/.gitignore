@@ -9,6 +9,7 @@ dist/
 .vite/
 *.tsbuildinfo
 backend/app/data/user_motions/*.json
+backend/app/data/research_motions/*.json
 backend/app/data/uploads/
 *.mp4
 *.webm

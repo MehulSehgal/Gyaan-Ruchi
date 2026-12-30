@@ -1014,6 +1014,11 @@ h1 {
   box-shadow: 0 0 0 4px #e1f2e7;
 }
 
+.signer-avatar.has-research-motion .avatar-status-dot {
+  background: #c78729;
+  box-shadow: 0 0 0 4px #fff0d4;
+}
+
 .signer-avatar .avatar-canvas-host {
   height: 440px;
   min-height: 320px;

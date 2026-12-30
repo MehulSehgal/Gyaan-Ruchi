@@ -1,0 +1,14 @@
+[
+  {
+    "sentence": "hello how are you",
+    "gloss": ["hello", "you", "how?"],
+    "motion_file": "islvt_hello_how_are_you.json",
+    "source": {
+      "dataset": "Indian Sign Language Video and Text dataset for sentences (ISLVT), v1",
+      "attribution": "Prachi Waghmare and Ashwini Deshpande, ISLVT (Mendeley Data, 2024)",
+      "doi": "10.17632/98mzk82wbb.1",
+      "license": "CC BY 4.0",
+      "url": "https://data.mendeley.com/datasets/98mzk82wbb/1"
+    }
+  }
+]

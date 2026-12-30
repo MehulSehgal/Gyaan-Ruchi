@@ -7,6 +7,7 @@ import argparse
 import json
 import math
 import sys
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +41,7 @@ def extract_landmarks(
     output_path: Path,
     pose_model: Path,
     hand_model: Path,
-    face_model: Path,
+    face_model: Path | None = None,
     max_seconds: float = 60,
     overwrite: bool = False,
 ) -> Path:
@@ -48,10 +49,11 @@ def extract_landmarks(
         ("input video", video_path),
         ("Pose Landmarker model", pose_model),
         ("Hand Landmarker model", hand_model),
-        ("Face Landmarker model", face_model),
     ):
         if not path.is_file():
             raise FileNotFoundError(f"{label} not found: {path}")
+    if face_model is not None and not face_model.is_file():
+        raise FileNotFoundError(f"Face Landmarker model not found: {face_model}")
     if output_path.exists() and not overwrite:
         raise FileExistsError(f"Refusing to overwrite output: {output_path} (pass --overwrite)")
     if video_path.resolve() == output_path.resolve():
@@ -95,11 +97,15 @@ def extract_landmarks(
         running_mode=vision.RunningMode.VIDEO,
         num_hands=2,
     )
-    face_options = vision.FaceLandmarkerOptions(
-        base_options=python.BaseOptions(model_asset_path=str(face_model)),
-        running_mode=vision.RunningMode.VIDEO,
-        num_faces=1,
-        output_face_blendshapes=True,
+    face_options = (
+        vision.FaceLandmarkerOptions(
+            base_options=python.BaseOptions(model_asset_path=str(face_model)),
+            running_mode=vision.RunningMode.VIDEO,
+            num_faces=1,
+            output_face_blendshapes=True,
+        )
+        if face_model is not None
+        else None
     )
 
     frames: list[dict[str, Any]] = []
@@ -107,11 +113,18 @@ def extract_landmarks(
     next_sample_timestamp = 0.0
     frame_index = 0
     try:
-        with (
-            vision.PoseLandmarker.create_from_options(pose_options) as pose_detector,
-            vision.HandLandmarker.create_from_options(hand_options) as hand_detector,
-            vision.FaceLandmarker.create_from_options(face_options) as face_detector,
-        ):
+        with ExitStack() as stack:
+            pose_detector = stack.enter_context(
+                vision.PoseLandmarker.create_from_options(pose_options)
+            )
+            hand_detector = stack.enter_context(
+                vision.HandLandmarker.create_from_options(hand_options)
+            )
+            face_detector = (
+                stack.enter_context(vision.FaceLandmarker.create_from_options(face_options))
+                if face_options is not None
+                else None
+            )
             while True:
                 ok, bgr = capture.read()
                 if not ok:
@@ -130,7 +143,11 @@ def extract_landmarks(
                 image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
                 pose_result = pose_detector.detect_for_video(image, timestamp_ms)
                 hand_result = hand_detector.detect_for_video(image, timestamp_ms)
-                face_result = face_detector.detect_for_video(image, timestamp_ms)
+                face_result = (
+                    face_detector.detect_for_video(image, timestamp_ms)
+                    if face_detector is not None
+                    else None
+                )
 
                 pose_landmarks = (
                     [_landmark_dict(point, aspect_ratio) for point in pose_result.pose_landmarks[0]]
@@ -150,7 +167,7 @@ def extract_landmarks(
                     )
                 face_landmarks = (
                     [_landmark_dict(point, aspect_ratio) for point in face_result.face_landmarks[0]]
-                    if face_result.face_landmarks
+                    if face_result is not None and face_result.face_landmarks
                     else None
                 )
                 frames.append(
@@ -159,7 +176,9 @@ def extract_landmarks(
                         "pose_landmarks": pose_landmarks,
                         "hands": hands,
                         "face_landmarks": face_landmarks,
-                        "face_blendshapes": _face_blendshapes(face_result),
+                        "face_blendshapes": (
+                            _face_blendshapes(face_result) if face_result is not None else []
+                        ),
                     }
                 )
                 frame_index += 1
@@ -184,7 +203,11 @@ def main() -> int:
     parser.add_argument("--video", type=Path, required=True)
     parser.add_argument("--pose-model", type=Path, required=True)
     parser.add_argument("--hand-model", type=Path, required=True)
-    parser.add_argument("--face-model", type=Path, required=True)
+    parser.add_argument(
+        "--face-model",
+        type=Path,
+        help="Optional; omit to avoid extracting facial landmarks and blendshapes.",
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--max-seconds", type=float, default=60)
     parser.add_argument("--overwrite", action="store_true")

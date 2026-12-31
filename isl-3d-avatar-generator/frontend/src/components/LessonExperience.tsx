@@ -128,9 +128,11 @@ export default function LessonExperience() {
 
         <div className="lesson-progress" aria-label="Lesson progress">
           <div className="lesson-progress-track" aria-hidden="true">
-            <span style={{ width: `${(visitedSteps.size / steps.length) * 100}%` }} />
+            <span style={{ width: `${((activeStep + 1) / steps.length) * 100}%` }} />
           </div>
-          <span>{visitedSteps.size} of {steps.length} sections explored</span>
+          <span>
+            Section {activeStep + 1} of {steps.length}: {steps[activeStep]}
+          </span>
         </div>
 
         <nav aria-label="Lesson sections" className="lesson-step-nav">
@@ -150,111 +152,111 @@ export default function LessonExperience() {
 
         <div className="lesson-content" aria-live="polite">
           {activeStep === 0 && (
-          <section className="lesson-card" aria-labelledby="learn-heading">
-            <p className="lesson-kicker">01 · LEARN</p>
-            <h3 id="learn-heading">{activeChapter.title}</h3>
-            {activeChapter.sentences.map((sentence) => (
-              <p key={sentence.id}>{sentence.caption}</p>
-            ))}
-            <div className="key-idea">
-              <span aria-hidden="true">✦</span>
-              <p><strong>Remember:</strong> {activeChapter.description}</p>
-            </div>
-            <p className="lesson-source-note">
-              Simplified lesson draft. Check it against the NCERT chapter and review its language
-              with Deaf educators before classroom use.
-            </p>
-          </section>
+            <section className="lesson-card" aria-labelledby="learn-heading">
+              <p className="lesson-kicker">01 · LEARN</p>
+              <h3 id="learn-heading">{activeChapter.title}</h3>
+              {activeChapter.sentences.map((sentence) => (
+                <p key={sentence.id}>{sentence.caption}</p>
+              ))}
+              <div className="key-idea">
+                <span aria-hidden="true">✦</span>
+                <p><strong>Remember:</strong> {activeChapter.description}</p>
+              </div>
+              <p className="lesson-source-note">
+                Simplified lesson draft. Check it against the NCERT chapter and review its language
+                with Deaf educators before classroom use.
+              </p>
+            </section>
           )}
 
           {activeStep === 1 && (
-          <section className="lesson-card" aria-labelledby="visual-heading">
-            <p className="lesson-kicker">02 · SEE IT</p>
-            <h3 id="visual-heading">Microorganisms are all around us</h3>
-            <p>Some are useful in food, some recycle dead matter, and some can cause illness.</p>
-            <div className="microorganism-visuals">
-              <article>
-                <span aria-label="Microscope" role="img">🔬</span>
-                <strong>Too tiny to see</strong>
-                <p>A microscope helps us observe many microorganisms.</p>
-              </article>
-              <article>
-                <span aria-label="Milk and curd" role="img">🥛</span>
-                <strong>Helpful in food</strong>
-                <p>Some bacteria help turn milk into curd.</p>
-              </article>
-              <article>
-                <span aria-label="Handwashing" role="img">🧼</span>
-                <strong>Clean hands help</strong>
-                <p>Handwashing helps limit the spread of germs.</p>
-              </article>
-            </div>
-            <p className="lesson-source-note">
-              Illustrations are visual cues, not depictions of a specific microorganism.
-            </p>
-          </section>
+            <section className="lesson-card" aria-labelledby="visual-heading">
+              <p className="lesson-kicker">02 · SEE IT</p>
+              <h3 id="visual-heading">Microorganisms are all around us</h3>
+              <p>Some are useful in food, some recycle dead matter, and some can cause illness.</p>
+              <div className="microorganism-visuals">
+                <article>
+                  <span aria-label="Microscope" role="img">🔬</span>
+                  <strong>Too tiny to see</strong>
+                  <p>A microscope helps us observe many microorganisms.</p>
+                </article>
+                <article>
+                  <span aria-label="Milk and curd" role="img">🥛</span>
+                  <strong>Helpful in food</strong>
+                  <p>Some bacteria help turn milk into curd.</p>
+                </article>
+                <article>
+                  <span aria-label="Handwashing" role="img">🧼</span>
+                  <strong>Clean hands help</strong>
+                  <p>Handwashing helps limit the spread of germs.</p>
+                </article>
+              </div>
+              <p className="lesson-source-note">
+                Illustrations are visual cues, not depictions of a specific microorganism.
+              </p>
+            </section>
           )}
 
           {activeStep === 2 && (
-          <section className="lesson-card" aria-labelledby="watch-heading">
-            <p className="lesson-kicker">03 · WATCH &amp; SIGN</p>
-            <h3 id="watch-heading">Watch the avatar explain {chapterTitle}</h3>
-            <LessonSigner
-              key={activeChapterId}
-              lesson={activeChapter}
-            />
-            <p className="lesson-source-note">
-              <a href="https://ciet.ncert.gov.in/sign" rel="noreferrer" target="_blank">
-                Look up signs in ISL (NCERT)
-              </a>
-            </p>
-          </section>
+            <section className="lesson-card" aria-labelledby="watch-heading">
+              <p className="lesson-kicker">03 · WATCH &amp; SIGN</p>
+              <h3 id="watch-heading">Watch the avatar explain {chapterTitle}</h3>
+              <LessonSigner
+                key={activeChapterId}
+                lesson={activeChapter}
+              />
+              <p className="lesson-source-note">
+                <a href="https://ciet.ncert.gov.in/sign" rel="noreferrer" target="_blank">
+                  Look up signs in ISL (NCERT)
+                </a>
+              </p>
+            </section>
           )}
 
           {activeStep === 3 && (
-          <section className="lesson-card" aria-labelledby="check-heading">
-            <p className="lesson-kicker">04 · CHECK IT</p>
-            <h3 id="check-heading">What do you remember?</h3>
-            <p>Choose an answer to get an explanation. You can change your answer and try again.</p>
-            <div className="quiz-list">
-              {activeQuestions.map((question, questionIndex) => {
-                const selected = answers[questionIndex];
-                const isCorrect = selected === question.answer;
-                return (
-                  <fieldset className="quiz-question" key={question.prompt}>
-                    <legend>
-                      <span aria-hidden="true" className="quiz-question-picture">{question.picture}</span>
-                      {questionIndex + 1}. {question.prompt}
-                    </legend>
-                    {question.options.map((option, optionIndex) => (
-                      <label className="quiz-option" key={option.label}>
-                        <input
-                          checked={selected === optionIndex}
-                          name={`lesson-question-${questionIndex}`}
-                          onChange={() => answerQuestion(questionIndex, optionIndex)}
-                          type="radio"
-                        />
-                        <span aria-hidden="true" className="quiz-option-picture">{option.picture}</span>
-                        <span>{option.label}</span>
-                      </label>
-                    ))}
-                    {selected !== null && (
-                      <p className={isCorrect ? "quiz-feedback correct" : "quiz-feedback"}>
-                        <strong>{isCorrect ? "That’s right. " : "Not quite. "}</strong>
-                        {question.explanation}
-                      </p>
-                    )}
-                  </fieldset>
-                );
-              })}
-            </div>
-            {quizComplete && (
-              <div className="lesson-complete" role="status">
-                <strong>Lesson check complete</strong>
-                <span>You got all three answers right. You can revisit any section using the lesson tabs.</span>
+            <section className="lesson-card" aria-labelledby="check-heading">
+              <p className="lesson-kicker">04 · CHECK IT</p>
+              <h3 id="check-heading">What do you remember?</h3>
+              <p>Choose an answer to get an explanation. You can change your answer and try again.</p>
+              <div className="quiz-list">
+                {activeQuestions.map((question, questionIndex) => {
+                  const selected = answers[questionIndex];
+                  const isCorrect = selected === question.answer;
+                  return (
+                    <fieldset className="quiz-question" key={question.prompt}>
+                      <legend>
+                        <span aria-hidden="true" className="quiz-question-picture">{question.picture}</span>
+                        {questionIndex + 1}. {question.prompt}
+                      </legend>
+                      {question.options.map((option, optionIndex) => (
+                        <label className="quiz-option" key={option.label}>
+                          <input
+                            checked={selected === optionIndex}
+                            name={`lesson-question-${questionIndex}`}
+                            onChange={() => answerQuestion(questionIndex, optionIndex)}
+                            type="radio"
+                          />
+                          <span aria-hidden="true" className="quiz-option-picture">{option.picture}</span>
+                          <span>{option.label}</span>
+                        </label>
+                      ))}
+                      {selected !== null && (
+                        <p className={isCorrect ? "quiz-feedback correct" : "quiz-feedback"}>
+                          <strong>{isCorrect ? "That’s right. " : "Not quite. "}</strong>
+                          {question.explanation}
+                        </p>
+                      )}
+                    </fieldset>
+                  );
+                })}
               </div>
-            )}
-          </section>
+              {quizComplete && (
+                <div className="lesson-complete" role="status">
+                  <strong>Lesson check complete</strong>
+                  <span>You got all three answers right. You can revisit any section using the lesson tabs.</span>
+                </div>
+              )}
+            </section>
           )}
         </div>
 

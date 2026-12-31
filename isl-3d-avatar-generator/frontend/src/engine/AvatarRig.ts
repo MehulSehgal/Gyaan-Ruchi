@@ -131,8 +131,8 @@ function makeHand(
 ): THREE.Group {
   const hand = new THREE.Group();
   hand.name = `${side}Hand`;
-  hand.position.set(0, 0, 0.04);
-  hand.scale.setScalar(1.12);
+  hand.position.set(0, 0, 0.028);
+  hand.scale.setScalar(0.78);
   wrist.add(hand);
 
   // Flat tapered palm (wider at knuckles, narrower at wrist)
@@ -174,15 +174,15 @@ function makeArm(root: THREE.Group, side: Side, joints: Map<string, THREE.Object
   elbow.rotation.x = -0.22;
   shoulder.add(elbow);
   joints.set(elbow.name, elbow);
-  sphere(elbow, `${side}ElbowJoint`, [0, 0, 0], [0.075, 0.075, 0.075], skinMaterial);
-  capsuleSegment(elbow, `${side}Forearm`, 0.43, 0.073, skinMaterial);
+  sphere(elbow, `${side}ElbowJoint`, [0, 0, 0], [0.056, 0.056, 0.056], skinMaterial);
+  capsuleSegment(elbow, `${side}Forearm`, 0.36, 0.051, skinMaterial);
 
   const wrist = new THREE.Group();
   wrist.name = `${side}Wrist`;
-  wrist.position.y = -0.43;
+  wrist.position.y = -0.36;
   elbow.add(wrist);
   joints.set(wrist.name, wrist);
-  sphere(wrist, `${side}WristJoint`, [0, 0, 0], [0.05, 0.05, 0.05], skinMaterial);
+  sphere(wrist, `${side}WristJoint`, [0, 0, 0], [0.036, 0.036, 0.036], skinMaterial);
   makeHand(wrist, side, joints);
 }
 
@@ -371,6 +371,28 @@ export class AvatarRig {
       joint.quaternion.copy(q);
     }
     this.keepFingertipsInFrontOfTorso();
+    this.preventHandOverlap();
+  }
+
+  private preventHandOverlap(): void {
+    if (this.handGroups.length < 2) return;
+    const left = this.handGroups.find((h) => h.name === "leftHand");
+    const right = this.handGroups.find((h) => h.name === "rightHand");
+    if (!left || !right || !left.parent || !right.parent) return;
+    this.root.updateMatrixWorld(true);
+    const lp = left.getWorldPosition(new THREE.Vector3());
+    const rp = right.getWorldPosition(new THREE.Vector3());
+    const delta = new THREE.Vector3().subVectors(rp, lp);
+    const minDistance = 0.095; // allow intended hand contact while preventing pass-through
+    const dist = delta.length();
+    if (dist > 0.0001 && dist < minDistance) {
+      const push = delta.normalize().multiplyScalar((minDistance - dist) * 0.5);
+      const leftInv = left.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+      const rightInv = right.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+      left.position.add(push.clone().negate().applyQuaternion(leftInv));
+      right.position.add(push.clone().applyQuaternion(rightInv));
+      this.root.updateMatrixWorld(true);
+    }
   }
 
   private clampJointAngle(name: string, q: THREE.Quaternion): void {
@@ -380,14 +402,15 @@ export class AvatarRig {
       euler.y = THREE.MathUtils.clamp(euler.y, -0.85, 0.85);
       euler.z = THREE.MathUtils.clamp(euler.z, -0.45, 0.45);
     } else if (name.endsWith("Elbow")) {
-      // Prevent hyperextension backwards past straight arm
-      euler.x = THREE.MathUtils.clamp(euler.x, -2.55, 0.15);
-      euler.y = THREE.MathUtils.clamp(euler.y, -1.6, 1.6);
-      euler.z = THREE.MathUtils.clamp(euler.z, -1.2, 1.2);
+      // Stop elbow flipping / hyperextension backwards
+      euler.x = THREE.MathUtils.clamp(euler.x, -2.4, 0.08);
+      euler.y = THREE.MathUtils.clamp(euler.y, -1.35, 1.35);
+      euler.z = THREE.MathUtils.clamp(euler.z, -0.45, 0.45);
     } else if (name.endsWith("Wrist")) {
-      euler.x = THREE.MathUtils.clamp(euler.x, -1.45, 1.45);
-      euler.y = THREE.MathUtils.clamp(euler.y, -1.2, 1.2);
-      euler.z = THREE.MathUtils.clamp(euler.z, -1.2, 1.2);
+      // Prevent excessive wrist twisting
+      euler.x = THREE.MathUtils.clamp(euler.x, -1.15, 1.15);
+      euler.y = THREE.MathUtils.clamp(euler.y, -0.95, 0.95);
+      euler.z = THREE.MathUtils.clamp(euler.z, -0.85, 0.85);
     } else if (name.endsWith("Shoulder")) {
       euler.x = THREE.MathUtils.clamp(euler.x, -2.9, 1.4);
       euler.y = THREE.MathUtils.clamp(euler.y, -2.0, 2.0);

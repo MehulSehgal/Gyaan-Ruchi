@@ -85,18 +85,18 @@ function makeFinger(
   const isThumb = finger === "Thumb";
   const base = new THREE.Group();
   base.name = `${side}${finger}1`;
-  base.position.set(x, isThumb ? -0.11 : -0.235, isThumb ? 0.022 : 0);
+  base.position.set(x, isThumb ? -0.105 : -0.195, isThumb ? 0.018 : 0);
   if (isThumb) {
-    base.rotation.z = side === "left" ? 0.68 : -0.68;
-    base.rotation.x = 0.22;
-    base.rotation.y = side === "left" ? -0.28 : 0.28;
+    base.rotation.z = side === "left" ? 0.52 : -0.52;
+    base.rotation.x = 0.2;
+    base.rotation.y = side === "left" ? -0.22 : 0.22;
   } else {
-    // Relaxed natural curl at rest
-    base.rotation.x = 0.18;
+    // Gently curved rest pose with fingers close together
+    base.rotation.x = 0.2;
   }
   hand.add(base);
-  const segRatios = isThumb ? [0.38, 0.34, 0.28] : [0.44, 0.32, 0.24];
-  const segRadii = isThumb ? [0.024, 0.02, 0.017] : [0.02, 0.018, 0.016];
+  const segRatios = isThumb ? [0.4, 0.34, 0.26] : [0.42, 0.32, 0.26];
+  const segRadii = isThumb ? [0.029, 0.025, 0.022] : [0.025, 0.022, 0.019];
   let pivot = base;
   for (let index = 1; index <= 3; index += 1) {
     const name = `${side}${finger}${index}`;
@@ -104,12 +104,21 @@ function makeFinger(
     const radius = segRadii[index - 1];
     pivot.name = name;
     joints.set(name, pivot);
-    capsuleSegment(pivot, `${name}Bone`, segmentLength, radius, skinMaterial);
+    // Smooth overlapping capsule segments (no separate joint balls)
+    const mesh = new THREE.Mesh(
+      new THREE.CapsuleGeometry(radius, Math.max(segmentLength - radius * 0.4, 0.012), 10, 18),
+      skinMaterial,
+    );
+    mesh.name = `${name}Bone`;
+    mesh.position.y = -segmentLength * 0.5;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    pivot.add(mesh);
     if (index < 3) {
       const child = new THREE.Group();
       child.name = `${side}${finger}${index + 1}`;
       child.position.y = -segmentLength;
-      child.rotation.x = index === 1 ? 0.26 : 0.18;
+      child.rotation.x = index === 1 ? 0.24 : 0.16;
       pivot.add(child);
       pivot = child;
     } else {
@@ -117,7 +126,7 @@ function makeFinger(
         pivot,
         `${side}${finger}Tip`,
         [0, -segmentLength, 0],
-        [radius, radius * 1.15, radius],
+        [radius, radius * 1.1, radius],
         skinMaterial,
       );
     }
@@ -137,28 +146,53 @@ function makeHand(
 ): THREE.Group {
   const hand = new THREE.Group();
   hand.name = `${side}Hand`;
-  hand.position.set(0, 0, 0);
-  hand.scale.setScalar(0.57);
+  hand.position.set(0, 0.01, 0);
+  // Palms face inward toward thighs at rest
+  hand.rotation.y = side === "left" ? Math.PI / 2 : -Math.PI / 2;
+  hand.scale.setScalar(0.85);
   wrist.add(hand);
 
-  // Flat tapered palm, narrow at the wrist
+  // Smooth rounded cartoon palm narrowing seamlessly into the wrist
+  const wristBridge = new THREE.Mesh(
+    new THREE.SphereGeometry(0.056, 20, 16),
+    skinMaterial,
+  );
+  wristBridge.name = `${side}WristBridge`;
+  wristBridge.position.set(0, -0.02, 0);
+  wristBridge.scale.set(1.15, 0.9, 0.72);
+  wristBridge.castShadow = true;
+  wristBridge.receiveShadow = true;
+  hand.add(wristBridge);
+
   const palm = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.118, 0.062, 0.24, 12),
+    new THREE.SphereGeometry(1, 24, 20),
     skinMaterial,
   );
   palm.name = `${side}Palm`;
-  palm.position.set(0, -0.12, 0);
-  palm.scale.set(1, 1, 0.18);
+  palm.position.set(0, -0.115, 0);
+  palm.scale.set(0.105, 0.115, 0.048);
   palm.castShadow = true;
   palm.receiveShadow = true;
   hand.add(palm);
 
+  // Smooth thumb fillet joining thumb cleanly to side of palm
   const s = side === "left" ? 1 : -1;
-  makeFinger(hand, side, "Thumb", s * 0.11, 0.19, joints);
-  makeFinger(hand, side, "Index", s * 0.092, 0.20, joints);
-  makeFinger(hand, side, "Middle", s * 0.031, 0.225, joints);
-  makeFinger(hand, side, "Ring", -s * 0.031, 0.205, joints);
-  makeFinger(hand, side, "Little", -s * 0.092, 0.165, joints);
+  const thumbBase = new THREE.Mesh(
+    new THREE.SphereGeometry(0.042, 16, 14),
+    skinMaterial,
+  );
+  thumbBase.name = `${side}ThumbBase`;
+  thumbBase.position.set(s * 0.08, -0.1, 0.016);
+  thumbBase.scale.set(1.1, 1.15, 0.85);
+  thumbBase.castShadow = true;
+  thumbBase.receiveShadow = true;
+  hand.add(thumbBase);
+
+  makeFinger(hand, side, "Thumb", s * 0.095, 0.165, joints);
+  makeFinger(hand, side, "Index", s * 0.068, 0.175, joints);
+  makeFinger(hand, side, "Middle", s * 0.023, 0.195, joints);
+  makeFinger(hand, side, "Ring", -s * 0.023, 0.18, joints);
+  makeFinger(hand, side, "Little", -s * 0.068, 0.145, joints);
   return hand;
 }
 

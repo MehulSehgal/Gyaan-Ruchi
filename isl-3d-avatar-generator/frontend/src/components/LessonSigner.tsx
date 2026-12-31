@@ -51,6 +51,7 @@ export default function LessonSigner({
   const [isLessonMode, setIsLessonMode] = useState(false);
   const [lessonAssetsReady, setLessonAssetsReady] = useState(false);
   const [availablePracticeWords, setAvailablePracticeWords] = useState<string[]>([]);
+  const [activePracticeWord, setActivePracticeWord] = useState<string | null>(null);
   const [lessonAssetError, setLessonAssetError] = useState("");
   const [lessonSentenceIndex, setLessonSentenceIndex] = useState(0);
   const [lessonWordIndex, setLessonWordIndex] = useState<number | null>(null);
@@ -252,6 +253,7 @@ export default function LessonSigner({
     clearMissingWordTimer();
     lessonWordIndexRef.current = null;
     lessonWordHasMotionRef.current = null;
+    setActivePracticeWord(null);
     setLessonWordIndex(null);
     setLessonWordHasMotion(null);
     setLessonStatus("idle");
@@ -353,6 +355,7 @@ export default function LessonSigner({
     const motion = lessonMotionCacheRef.current.get(word);
     if (!motion) return;
     stopLessonSequence();
+    setActivePracticeWord(word);
     setResearchSource(null);
     setMessageKind("info");
     setMessage(`${word}: playing source-derived ISL motion marked unverified.`);
@@ -557,8 +560,9 @@ export default function LessonSigner({
                   <div aria-label="Key words signed" className="lesson-word-list">
                     {signedWords.map((word, index) => {
                       const active =
-                        lessonWordIndex !== null &&
-                        lesson.sentences[lessonSentenceIndex].sign_words[lessonWordIndex] === word;
+                        (lessonWordIndex !== null &&
+                          lesson.sentences[lessonSentenceIndex].sign_words[lessonWordIndex] === word) ||
+                        activePracticeWord === word;
                       return (
                         <button
                           aria-current={active ? "step" : undefined}
@@ -611,6 +615,32 @@ export default function LessonSigner({
                       type="button"
                     >
                       Replay sentence
+                    </button>
+                  )}
+                  {chapterHasSigns && (
+                    <button
+                      className="secondary-button"
+                      disabled={!lessonAssetsReady || (!activePracticeWord && lessonWordIndex === null && signedWords.length === 0)}
+                      onClick={() => {
+                        const word =
+                          activePracticeWord ??
+                          (lessonWordIndex !== null
+                            ? lesson.sentences[lessonSentenceIndex].sign_words[lessonWordIndex]
+                            : signedWords[0]);
+                        if (word) playPracticeWord(word);
+                      }}
+                      type="button"
+                    >
+                      Replay word
+                    </button>
+                  )}
+                  {chapterHasSigns && (
+                    <button
+                      className="secondary-button"
+                      onClick={() => changeLessonSpeed(lessonSpeed === 0.5 ? 1 : 0.5)}
+                      type="button"
+                    >
+                      {lessonSpeed === 0.5 ? "1× speed" : "0.5× speed"}
                     </button>
                   )}
                   <button
@@ -690,7 +720,7 @@ export default function LessonSigner({
             <div className="lesson-playback-controls">
               {availablePracticeWords.map((word) => (
                 <button
-                  className="secondary-button"
+                  className={activePracticeWord === word ? "lesson-word-chip available active" : "secondary-button"}
                   key={word}
                   onClick={() => playPracticeWord(word)}
                   type="button"

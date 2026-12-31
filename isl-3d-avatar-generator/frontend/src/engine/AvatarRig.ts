@@ -96,7 +96,7 @@ function makeFinger(
   }
   hand.add(base);
   const segRatios = isThumb ? [0.38, 0.34, 0.28] : [0.44, 0.32, 0.24];
-  const segRadii = isThumb ? [0.02, 0.017, 0.015] : [0.017, 0.015, 0.013];
+  const segRadii = isThumb ? [0.024, 0.02, 0.017] : [0.02, 0.018, 0.016];
   let pivot = base;
   for (let index = 1; index <= 3; index += 1) {
     const name = `${side}${finger}${index}`;
@@ -138,7 +138,7 @@ function makeHand(
   const hand = new THREE.Group();
   hand.name = `${side}Hand`;
   hand.position.set(0, 0, 0);
-  hand.scale.setScalar(0.38);
+  hand.scale.setScalar(0.57);
   wrist.add(hand);
 
   // Flat tapered palm, narrow at the wrist
@@ -154,11 +154,11 @@ function makeHand(
   hand.add(palm);
 
   const s = side === "left" ? 1 : -1;
-  makeFinger(hand, side, "Thumb", s * 0.105, 0.19, joints);
-  makeFinger(hand, side, "Index", s * 0.082, 0.20, joints);
-  makeFinger(hand, side, "Middle", s * 0.028, 0.225, joints);
-  makeFinger(hand, side, "Ring", -s * 0.028, 0.205, joints);
-  makeFinger(hand, side, "Little", -s * 0.082, 0.165, joints);
+  makeFinger(hand, side, "Thumb", s * 0.11, 0.19, joints);
+  makeFinger(hand, side, "Index", s * 0.092, 0.20, joints);
+  makeFinger(hand, side, "Middle", s * 0.031, 0.225, joints);
+  makeFinger(hand, side, "Ring", -s * 0.031, 0.205, joints);
+  makeFinger(hand, side, "Little", -s * 0.092, 0.165, joints);
   return hand;
 }
 

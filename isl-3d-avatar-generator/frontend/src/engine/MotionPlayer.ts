@@ -185,7 +185,9 @@ export class MotionPlayer {
       }
     }
     const frame = MotionInterpolator.sampleFrame(this.motion, time);
-    const targetPose = { ...this.rig.getNeutralPose(), ...frame.joints };
+    // Hold last good pose for any missing/dropped joint instead of snapping to neutral
+    const basePose = this.lastPose ?? this.rig.getNeutralPose();
+    const targetPose = { ...basePose, ...frame.joints };
     if (this.blendFrom && this.blendDuration > 0) {
       const linear = Math.min(time / this.blendDuration, 1);
       const amount = linear * linear * (3 - 2 * linear);
@@ -201,9 +203,24 @@ export class MotionPlayer {
         this.blendDuration = 0;
       }
     } else {
-      const smoothed = this.lastPose
-        ? MotionInterpolator.blendPoses(this.lastPose, targetPose, 0.55)
-        : targetPose;
+      // Lighter smoothing on fingers (0.72) to preserve hand shapes; softer on body (0.50)
+      const smoothed: Record<string, [number, number, number, number]> = {};
+      if (this.lastPose) {
+        for (const name of new Set([...Object.keys(this.lastPose), ...Object.keys(targetPose)])) {
+          const isFinger =
+            name.includes("Thumb") ||
+            name.includes("Index") ||
+            name.includes("Middle") ||
+            name.includes("Ring") ||
+            name.includes("Little");
+          const alpha = isFinger ? 0.72 : 0.5;
+          const prev = this.lastPose[name] ?? targetPose[name];
+          const next = targetPose[name] ?? prev;
+          smoothed[name] = MotionInterpolator.blendPoses({ [name]: prev }, { [name]: next }, alpha)[name];
+        }
+      } else {
+        Object.assign(smoothed, targetPose);
+      }
       this.rig.setPose(smoothed);
       this.lastPose = smoothed;
       this.rig.setFace(frame.face);

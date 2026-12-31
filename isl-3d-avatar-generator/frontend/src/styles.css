@@ -1744,11 +1744,21 @@ h1 {
 
   .signer-avatar {
     order: -1;
+    gap: 8px;
   }
 
   .signer-avatar .avatar-canvas-host {
-    height: 54vh;
-    min-height: 340px;
+    height: 42vh;
+    min-height: 240px;
+    max-height: 340px;
+  }
+
+  .signer-avatar .viewer-hint {
+    display: none;
+  }
+
+  .signer-avatar .avatar-caption {
+    padding: 10px 12px;
   }
 }
 

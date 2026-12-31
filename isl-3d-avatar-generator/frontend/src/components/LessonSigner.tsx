@@ -50,6 +50,7 @@ export default function LessonSigner({
   const [loop, setLoop] = useState(true);
   const [isLessonMode, setIsLessonMode] = useState(false);
   const [lessonAssetsReady, setLessonAssetsReady] = useState(false);
+  const [availablePracticeWords, setAvailablePracticeWords] = useState<string[]>([]);
   const [lessonAssetError, setLessonAssetError] = useState("");
   const [lessonSentenceIndex, setLessonSentenceIndex] = useState(0);
   const [lessonWordIndex, setLessonWordIndex] = useState<number | null>(null);
@@ -301,6 +302,9 @@ export default function LessonSigner({
           }),
         );
         if (!cancelled) {
+          setAvailablePracticeWords(
+            manifest.words.filter((word) => lessonMotionCacheRef.current.get(word) != null).sort(),
+          );
           setLessonAssetError("");
           setLessonAssetsReady(true);
         }
@@ -341,6 +345,26 @@ export default function LessonSigner({
       advanceLessonWord(lessonSequenceRef.current);
     }
   }, []);
+
+  function playPracticeWord(word: string) {
+    const motion = lessonMotionCacheRef.current.get(word);
+    if (!motion) return;
+    stopLessonSequence();
+    setResearchSource(null);
+    setMessageKind("info");
+    setMessage(`${word}: playing source-derived ISL motion marked unverified.`);
+    activeMotionRef.current = motion;
+    setCurrentMotion(motion);
+    setCaptionText(word);
+    const player = playerRef.current;
+    if (player) {
+      player.setSpeed(playbackSpeed);
+      player.setLoop(false);
+      player.loadWithBlend(motion);
+      player.play();
+      setPlaybackStatus(player.getPlaybackStatus());
+    }
+  }
 
   function clearMotion() {
     stopLessonSequence();
@@ -605,13 +629,37 @@ export default function LessonSigner({
           </p>
           <p className="lesson-gloss-disclaimer">{lesson.gloss_status}</p>
           <p className="lesson-gloss-disclaimer">
-            Word-motion support credit (unverified until signer-reviewed):{" "}
+            Word-motion sources (unverified until signer-reviewed):{" "}
+            <a
+              href="https://huggingface.co/datasets/silentone0725/Indian_Sign_Language_Data.gov_Rencoded"
+              rel="noreferrer"
+              target="_blank"
+            >
+              Indian Sign Language Dictionary (data.gov.in, MIT)
+            </a>
+            {" · "}
             <a href="https://zenodo.org/records/4010759" rel="noreferrer" target="_blank">
-              INCLUDE dataset (AI4Bharat, IIT Madras)
-            </a>{" "}
-            · CC BY 4.0.
+              INCLUDE dataset (AI4Bharat, CC BY 4.0)
+            </a>.
           </p>
         </section>
+        {availablePracticeWords.length > 0 && (
+          <section aria-label="Word practice" className="lesson-playback">
+            <p className="lesson-playback-label">Word practice · click a word to sign (unverified)</p>
+            <div className="lesson-playback-controls">
+              {availablePracticeWords.map((word) => (
+                <button
+                  className="secondary-button"
+                  key={word}
+                  onClick={() => playPracticeWord(word)}
+                  type="button"
+                >
+                  {word}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         <textarea
           id="signer-text"
           maxLength={300}

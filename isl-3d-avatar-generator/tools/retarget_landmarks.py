@@ -14,7 +14,11 @@ BACKEND = Path(__file__).resolve().parents[1] / "backend"
 sys.path.insert(0, str(BACKEND))
 
 from app.schemas.motion_schema import MotionClip  # noqa: E402
-from app.services.motion_processor import Calibration, retarget_observation  # noqa: E402
+from app.services.motion_processor import (  # noqa: E402
+    Calibration,
+    retarget_face,
+    retarget_observation,
+)
 
 
 def convert_landmarks(
@@ -64,7 +68,11 @@ def convert_landmarks(
             joints = retarget_observation(observation, calibration)
         except ValueError:
             continue
-        frames.append({"time": timestamp, "joints": joints})
+        frame = {"time": timestamp, "joints": joints}
+        face = retarget_face(observation, calibration)
+        if face is not None:
+            frame["face"] = face[1]
+        frames.append(frame)
     if not frames:
         raise ValueError("No frames could be retargeted.")
     if len(frames) > 1800:

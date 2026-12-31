@@ -37,6 +37,14 @@ function isQuaternion(value: unknown): value is QuaternionTuple {
   return magnitude > 0.5 && magnitude < 1.5;
 }
 
+function isFacialMotion(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return ["mouth_open", "left_brow_raise", "right_brow_raise"].every((name) => {
+    const amount = value[name];
+    return typeof amount === "number" && Number.isFinite(amount) && amount >= 0 && amount <= 1;
+  });
+}
+
 export function validateMotion(value: unknown): value is MotionClip {
   if (!isRecord(value)) return false;
   if (
@@ -75,7 +83,8 @@ export function validateMotion(value: unknown): value is MotionClip {
       frame.time < 0 ||
       frame.time > value.duration ||
       frame.time < previousTime ||
-      !isRecord(frame.joints)
+      !isRecord(frame.joints) ||
+      (frame.face !== undefined && frame.face !== null && !isFacialMotion(frame.face))
     ) {
       return false;
     }

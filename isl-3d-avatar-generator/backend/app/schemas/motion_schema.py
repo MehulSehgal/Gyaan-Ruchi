@@ -33,11 +33,20 @@ JOINT_NAMES = frozenset(
 )
 
 
+class FacialMotion(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    mouth_open: float = Field(ge=0, le=1)
+    left_brow_raise: float = Field(ge=0, le=1)
+    right_brow_raise: float = Field(ge=0, le=1)
+
+
 class MotionFrame(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     time: float = Field(ge=0, le=MAX_MOTION_SECONDS)
     joints: dict[str, tuple[float, float, float, float]] = Field(max_length=80)
+    face: FacialMotion | None = None
 
     @field_validator("joints")
     @classmethod

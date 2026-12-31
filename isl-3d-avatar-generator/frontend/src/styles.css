@@ -1851,3 +1851,239 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+
+.lesson-playback {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 15px;
+  background: #fff;
+  border: 1px solid #dce7df;
+  border-radius: 14px;
+}
+
+.lesson-playback-topline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lesson-picture {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 auto;
+  place-items: center;
+  background: #edf5ee;
+  border-radius: 13px;
+  font-size: 1.8rem;
+}
+
+.lesson-playback-kicker {
+  margin: 0 0 3px;
+  color: #788d80;
+  font-size: 0.62rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+}
+
+.lesson-playback-topline h3 {
+  margin: 0;
+  color: #24463b;
+  font-size: 0.96rem;
+  line-height: 1.25;
+}
+
+.lesson-playback-caption {
+  margin: 0;
+  color: #263d34;
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1.45;
+}
+
+.lesson-playback-label,
+.lesson-gloss-disclaimer {
+  margin: 0;
+  color: #76877c;
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.lesson-playback-label {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lesson-word-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.lesson-word-chip {
+  padding: 6px 9px;
+  color: #637368;
+  background: #f2f5f2;
+  border: 1px solid #e2e9e2;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.lesson-word-chip.available {
+  color: #2c6b52;
+  background: #e8f3ea;
+  border-color: #d4e7d8;
+}
+
+.lesson-word-chip.active {
+  color: #fff;
+  background: #2f7057;
+  border-color: #2f7057;
+  box-shadow: 0 0 0 3px #d9ebe0;
+}
+
+.missing-sign-card {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-height: 116px;
+  padding: 16px;
+  color: #725316;
+  background: #fff8e8;
+  border: 1px dashed #d8b66b;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.missing-sign-card strong {
+  color: #4a3a19;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+}
+
+.missing-sign-card span {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.missing-sign-card small {
+  color: #806b43;
+  line-height: 1.4;
+}
+
+.lesson-playback-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.lesson-playback-controls button {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 0.74rem;
+}
+
+.lesson-speed-control {
+  display: grid;
+  gap: 5px;
+  color: #596c60;
+  font-size: 0.75rem;
+}
+
+.lesson-speed-control span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.lesson-playback-status {
+  margin: 0;
+  padding: 9px 10px;
+  color: #486552;
+  background: #eef5ef;
+  border-radius: 8px;
+  font-size: 0.73rem;
+  line-height: 1.45;
+}
+
+.lesson-playback-status.error {
+  color: #943f37;
+  background: #fff0ed;
+}
+
+.microorganism-visuals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0 12px;
+}
+
+.microorganism-visuals article {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  min-width: 0;
+  padding: 15px;
+  background: #fff;
+  border: 1px solid #e2eae2;
+  border-radius: 13px;
+}
+
+.microorganism-visuals article > span {
+  font-size: 1.8rem;
+}
+
+.microorganism-visuals article strong {
+  color: #29483b;
+  font-size: 0.84rem;
+}
+
+.microorganism-visuals article p {
+  margin: 0;
+  color: #68796f;
+  font-size: 0.77rem;
+  line-height: 1.45;
+}
+
+.quiz-question-picture,
+.quiz-option-picture {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  background: #eef5ef;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.quiz-question-picture {
+  margin-right: 7px;
+  vertical-align: middle;
+}
+
+.quiz-option {
+  align-items: center;
+}
+
+@media (max-width: 600px) {
+  .lesson-playback {
+    padding: 12px;
+  }
+
+  .lesson-playback-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lesson-playback-controls button {
+    padding: 0 6px;
+    white-space: normal;
+  }
+
+  .microorganism-visuals {
+    grid-template-columns: 1fr;
+  }
+}

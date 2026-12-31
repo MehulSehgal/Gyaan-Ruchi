@@ -1,0 +1,63 @@
+{
+  "chapter_number": 2,
+  "title": "The Invisible Living World",
+  "gloss_status": "Draft word order only; qualified ISL review is required. No sign is inferred when a motion file is missing.",
+  "sentences": [
+    {
+      "id": "tiny-living-things",
+      "caption": "Microorganisms are tiny living things.",
+      "sign_words": ["MICROORGANISM", "TINY", "LIVING"],
+      "picture": "🦠",
+      "picture_label": "A microorganism"
+    },
+    {
+      "id": "microscope",
+      "caption": "A microscope helps us see many microorganisms.",
+      "sign_words": ["MICROSCOPE", "HELP", "SEE", "MICROORGANISM"],
+      "picture": "🔬",
+      "picture_label": "A microscope"
+    },
+    {
+      "id": "microbe-habitats",
+      "caption": "Microorganisms live in soil, water and air.",
+      "sign_words": ["MICROORGANISM", "LIVE", "SOIL", "WATER", "AIR"],
+      "picture": "🌍",
+      "picture_label": "Soil, water and air"
+    },
+    {
+      "id": "curd",
+      "caption": "Some bacteria help turn milk into curd.",
+      "sign_words": ["SOME", "BACTERIA", "HELP", "MILK", "CURD"],
+      "picture": "🥛",
+      "picture_label": "Milk becoming curd"
+    },
+    {
+      "id": "yeast",
+      "caption": "Yeast helps bread dough rise.",
+      "sign_words": ["YEAST", "HELP", "BREAD", "RISE"],
+      "picture": "🍞",
+      "picture_label": "Bread dough rising"
+    },
+    {
+      "id": "decomposers",
+      "caption": "Some microorganisms break down dead plants and animals.",
+      "sign_words": ["SOME", "MICROORGANISM", "BREAK-DOWN", "DEAD", "PLANT", "ANIMAL"],
+      "picture": "🍂",
+      "picture_label": "Dead leaves breaking down"
+    },
+    {
+      "id": "illness",
+      "caption": "Some microorganisms can cause disease.",
+      "sign_words": ["SOME", "MICROORGANISM", "CAUSE", "DISEASE"],
+      "picture": "🤒",
+      "picture_label": "A person feeling unwell"
+    },
+    {
+      "id": "hygiene",
+      "caption": "Handwashing and clean water help limit the spread of germs.",
+      "sign_words": ["HAND-WASH", "CLEAN-WATER", "HELP", "LIMIT", "GERM", "SPREAD"],
+      "picture": "🧼",
+      "picture_label": "Handwashing with clean water"
+    }
+  ]
+}

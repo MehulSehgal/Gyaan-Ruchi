@@ -7,6 +7,7 @@ import numpy as np
 from app.services.motion_processor import (
     Calibration,
     quaternion_between,
+    retarget_face,
     retarget_observation,
 )
 
@@ -79,6 +80,45 @@ class MotionProcessorTests(unittest.TestCase):
         self.assertIn("leftIndex1", rotations)
         self.assertIn("leftIndex3", rotations)
         self.assertTrue(all(np.isfinite(rotation).all() for rotation in rotations.values()))
+
+    def test_face_landmarks_retarget_head_and_expression_features(self) -> None:
+        pose = [{"x": 0.5, "y": 0.5, "z": 0.0} for _ in range(33)]
+        pose[11] = {"x": 0.4, "y": 0.3, "z": 0.0}
+        pose[12] = {"x": 0.6, "y": 0.3, "z": 0.0}
+        pose[13] = {"x": 0.35, "y": 0.4, "z": 0.0}
+        pose[14] = {"x": 0.65, "y": 0.4, "z": 0.0}
+        pose[15] = {"x": 0.3, "y": 0.5, "z": 0.0}
+        pose[16] = {"x": 0.7, "y": 0.5, "z": 0.0}
+        pose[23] = {"x": 0.45, "y": 0.6, "z": 0.0}
+        pose[24] = {"x": 0.55, "y": 0.6, "z": 0.0}
+        pose[25] = {"x": 0.45, "y": 0.8, "z": 0.0}
+        pose[26] = {"x": 0.55, "y": 0.8, "z": 0.0}
+        pose[27] = {"x": 0.45, "y": 0.95, "z": 0.0}
+        pose[28] = {"x": 0.55, "y": 0.95, "z": 0.0}
+        pose[31] = {"x": 0.5, "y": 0.95, "z": 0.0}
+        pose[32] = {"x": 0.6, "y": 0.95, "z": 0.0}
+        face = [{"x": 0.5, "y": 0.45, "z": 0.0} for _ in range(468)]
+        face[10] = {"x": 0.5, "y": 0.3, "z": 0.0}
+        face[152] = {"x": 0.5, "y": 0.6, "z": 0.0}
+        face[13] = {"x": 0.49, "y": 0.48, "z": 0.0}
+        face[14] = {"x": 0.51, "y": 0.52, "z": 0.0}
+        face[159] = {"x": 0.45, "y": 0.42, "z": 0.0}
+        face[145] = {"x": 0.45, "y": 0.44, "z": 0.0}
+        face[105] = {"x": 0.45, "y": 0.38, "z": 0.0}
+        face[386] = {"x": 0.55, "y": 0.42, "z": 0.0}
+        face[374] = {"x": 0.55, "y": 0.44, "z": 0.0}
+        face[334] = {"x": 0.55, "y": 0.38, "z": 0.0}
+
+        calibration = Calibration.from_pose(pose)
+        observation = {"pose_landmarks": pose, "hands": [], "face_landmarks": face}
+        facial = retarget_face(observation, calibration)
+        rotations = retarget_observation(observation, calibration)
+
+        self.assertIsNotNone(facial)
+        assert facial is not None
+        self.assertIn("head", rotations)
+        self.assertGreater(facial[1]["mouth_open"], 0)
+        self.assertEqual(set(facial[1]), {"mouth_open", "left_brow_raise", "right_brow_raise"})
 
 
 if __name__ == "__main__":

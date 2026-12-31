@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { JOINT_NAMES } from "./validation";
-import type { QuaternionTuple } from "./types";
+import type { FacialMotion, QuaternionTuple } from "./types";
 
 type Side = "left" | "right";
 type Finger = "Thumb" | "Index" | "Middle" | "Ring" | "Little";
 
 const skinMaterial = new THREE.MeshStandardMaterial({
-  color: "#b9795b",
+  color: "#d18a69",
   roughness: 0.72,
 });
 const shirtMaterial = new THREE.MeshStandardMaterial({
@@ -97,7 +97,7 @@ function makeFinger(
     pivot.name = name;
     joints.set(name, pivot);
     sphere(pivot, `${name}Joint`, [0, 0, 0], [0.022, 0.022, 0.022], skinMaterial);
-    capsuleSegment(pivot, `${name}Bone`, segmentLength, 0.018, skinMaterial);
+    capsuleSegment(pivot, `${name}Bone`, segmentLength, 0.022, skinMaterial);
     if (index < 3) {
       const child = new THREE.Group();
       child.name = `${side}${finger}${index + 1}`;
@@ -109,7 +109,7 @@ function makeFinger(
         pivot,
         `${side}${finger}Tip`,
         [0, -segmentLength, 0],
-        [0.02, 0.025, 0.02],
+        [0.025, 0.03, 0.025],
         skinMaterial,
       );
     }
@@ -123,11 +123,12 @@ function makeHand(
 ): THREE.Group {
   const hand = new THREE.Group();
   hand.name = `${side}Hand`;
+  hand.position.z = 0.08;
   wrist.add(hand);
   const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), skinMaterial);
   palm.name = `${side}Palm`;
   palm.position.set(0, -0.13, 0);
-  palm.scale.set(0.105, 0.15, 0.05);
+  palm.scale.set(0.13, 0.17, 0.06);
   palm.castShadow = true;
   hand.add(palm);
 
@@ -195,12 +196,50 @@ export class AvatarRig {
   readonly root: THREE.Object3D;
   readonly joints: ReadonlyMap<string, THREE.Object3D>;
   private readonly neutralRotations = new Map<string, THREE.Quaternion>();
+  private readonly neutralPose: Record<string, QuaternionTuple> = {};
+  private readonly handGroups: THREE.Group[] = [];
+  private readonly fingertips: THREE.Object3D[] = [];
+  private readonly neutralHandPositions = new Map<THREE.Group, THREE.Vector3>();
+  private readonly faceControls: {
+    mouth: THREE.Mesh;
+    leftBrow: THREE.Mesh;
+    rightBrow: THREE.Mesh;
+    mouthScaleY: number;
+    leftBrowY: number;
+    rightBrowY: number;
+  } | null;
+  private facialMotion: FacialMotion = {
+    mouth_open: 0,
+    left_brow_raise: 0,
+    right_brow_raise: 0,
+  };
 
-  private constructor(root: THREE.Object3D, joints: Map<string, THREE.Object3D>) {
+  private constructor(
+    root: THREE.Object3D,
+    joints: Map<string, THREE.Object3D>,
+    faceControls: AvatarRig["faceControls"] = null,
+  ) {
     this.root = root;
     this.joints = joints;
+    this.faceControls = faceControls;
     for (const [name, joint] of joints) {
       this.neutralRotations.set(name, joint.quaternion.clone());
+      this.neutralPose[name] = [
+        joint.quaternion.x,
+        joint.quaternion.y,
+        joint.quaternion.z,
+        joint.quaternion.w,
+      ];
+    }
+    for (const side of ["left", "right"] as const) {
+      const hand = root.getObjectByName(`${side}Hand`);
+      if (!(hand instanceof THREE.Group)) continue;
+      this.handGroups.push(hand);
+      this.neutralHandPositions.set(hand, hand.position.clone());
+      for (const finger of ["Thumb", "Index", "Middle", "Ring", "Little"] as const) {
+        const fingertip = hand.getObjectByName(`${side}${finger}Tip`);
+        if (fingertip) this.fingertips.push(fingertip);
+      }
     }
   }
 
@@ -249,16 +288,23 @@ export class AvatarRig {
     sphere(head, "rightEyeWhite", [0.082, 0.08, 0.19], [0.028, 0.033, 0.018], eyeWhiteMaterial);
     sphere(head, "leftEye", [-0.082, 0.08, 0.207], [0.014, 0.02, 0.009], eyeMaterial);
     sphere(head, "rightEye", [0.082, 0.08, 0.207], [0.014, 0.02, 0.009], eyeMaterial);
-    sphere(head, "leftEyebrow", [-0.082, 0.128, 0.196], [0.036, 0.009, 0.012], hairMaterial);
-    sphere(head, "rightEyebrow", [0.082, 0.128, 0.196], [0.036, 0.009, 0.012], hairMaterial);
+    const leftBrow = sphere(head, "leftEyebrow", [-0.082, 0.128, 0.196], [0.036, 0.009, 0.012], hairMaterial);
+    const rightBrow = sphere(head, "rightEyebrow", [0.082, 0.128, 0.196], [0.036, 0.009, 0.012], hairMaterial);
     sphere(head, "nose", [0, 0.025, 0.208], [0.026, 0.045, 0.035], skinMaterial);
-    sphere(head, "mouth", [0, -0.068, 0.203], [0.042, 0.009, 0.01], mouthMaterial);
+    const mouth = sphere(head, "mouth", [0, -0.068, 0.203], [0.042, 0.009, 0.01], mouthMaterial);
 
     makeArm(root, "left", joints);
     makeArm(root, "right", joints);
     makeLeg(root, "left", joints);
     makeLeg(root, "right", joints);
-    return new AvatarRig(root, joints);
+    return new AvatarRig(root, joints, {
+      mouth,
+      leftBrow,
+      rightBrow,
+      mouthScaleY: mouth.scale.y,
+      leftBrowY: leftBrow.position.y,
+      rightBrowY: rightBrow.position.y,
+    });
   }
 
   static fromObject(root: THREE.Object3D): AvatarRig {
@@ -280,6 +326,10 @@ export class AvatarRig {
       const neutral = this.neutralRotations.get(name);
       if (neutral) joint.quaternion.copy(neutral);
     }
+    for (const [hand, position] of this.neutralHandPositions) {
+      hand.position.copy(position);
+    }
+    this.setFace(undefined);
   }
 
   setPose(pose: Record<string, QuaternionTuple>): void {
@@ -288,6 +338,62 @@ export class AvatarRig {
       const joint = this.joints.get(name);
       if (!joint) continue;
       joint.quaternion.set(values[0], values[1], values[2], values[3]).normalize();
+    }
+    this.keepFingertipsInFrontOfTorso();
+  }
+
+  getPose(): Record<string, QuaternionTuple> {
+    const pose: Record<string, QuaternionTuple> = {};
+    for (const [name, joint] of this.joints) {
+      pose[name] = [joint.quaternion.x, joint.quaternion.y, joint.quaternion.z, joint.quaternion.w];
+    }
+    return pose;
+  }
+
+  getNeutralPose(): Record<string, QuaternionTuple> {
+    return { ...this.neutralPose };
+  }
+
+  getFace(): FacialMotion {
+    return { ...this.facialMotion };
+  }
+
+  setFace(face: FacialMotion | null | undefined): void {
+    this.facialMotion = face
+      ? { ...face }
+      : { mouth_open: 0, left_brow_raise: 0, right_brow_raise: 0 };
+    if (!this.faceControls) return;
+    const { mouth, leftBrow, rightBrow, mouthScaleY, leftBrowY, rightBrowY } =
+      this.faceControls;
+    mouth.scale.y = mouthScaleY * (1 + this.facialMotion.mouth_open * 3);
+    leftBrow.position.y = leftBrowY + this.facialMotion.left_brow_raise * 0.045;
+    rightBrow.position.y = rightBrowY + this.facialMotion.right_brow_raise * 0.045;
+  }
+
+  private keepFingertipsInFrontOfTorso(): void {
+    if (this.fingertips.length === 0 || this.handGroups.length === 0) return;
+    this.root.updateMatrixWorld(true);
+    for (const hand of this.handGroups) {
+      const side = hand.name.startsWith("left") ? "left" : "right";
+      let forwardOffset = 0;
+      for (const fingertip of this.fingertips) {
+        if (!fingertip.name.startsWith(side)) continue;
+        const position = fingertip.getWorldPosition(new THREE.Vector3());
+        if (position.y < 1.02 || position.y > 1.76) continue;
+        const radiusX = 0.39;
+        const radiusZ = 0.36;
+        const normalizedX = position.x / radiusX;
+        const insideSide = 1 - normalizedX * normalizedX;
+        if (insideSide <= 0) continue;
+        const frontSurface = radiusZ * Math.sqrt(insideSide);
+        forwardOffset = Math.max(forwardOffset, frontSurface + 0.025 - position.z);
+      }
+      if (forwardOffset <= 0 || !hand.parent) continue;
+      const parentRotation = hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+      hand.position.add(
+        new THREE.Vector3(0, 0, forwardOffset).applyQuaternion(parentRotation),
+      );
+      this.root.updateMatrixWorld(true);
     }
   }
 }

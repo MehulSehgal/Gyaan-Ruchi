@@ -45,9 +45,9 @@ export default function AvatarViewer({ onReady, onPlaybackStatus }: AvatarViewer
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#eaf3ee");
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-    camera.position.set(0, 1.62, 3.2);
-    camera.lookAt(0, 1.46, 0);
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+    camera.position.set(0, 1.65, 2.8);
+    camera.lookAt(0, 1.55, 0);
     scene.add(new THREE.HemisphereLight("#e9f4ff", "#9ca8ba", 2.1));
     const keyLight = new THREE.DirectionalLight("#fff2d8", 3.2);
     keyLight.position.set(-3, 5, 4);
@@ -68,7 +68,7 @@ export default function AvatarViewer({ onReady, onPlaybackStatus }: AvatarViewer
     scene.add(floor);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.46, 0);
+    controls.target.set(0, 1.55, 0);
     controls.enableDamping = true;
     controls.minDistance = 2.5;
     controls.maxDistance = 8;
@@ -84,7 +84,7 @@ export default function AvatarViewer({ onReady, onPlaybackStatus }: AvatarViewer
       const width = Math.max(host.clientWidth, 1);
       const height = Math.max(host.clientHeight, 1);
       camera.aspect = width / height;
-      camera.position.z = camera.aspect < 0.8 ? 4 : 3.2;
+      camera.position.z = camera.aspect < 0.8 ? 3.5 : 2.8;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
     };

@@ -11,6 +11,7 @@ sys.path.insert(0, str(TOOLS))
 
 from extract_landmarks import extract_landmarks  # noqa: E402
 from retarget_landmarks import convert_landmarks  # noqa: E402
+from build_word_motions import normalize_word, retarget_observations, smooth_landmarks  # noqa: E402
 
 
 def sample_pose() -> list[dict[str, float]]:
@@ -123,6 +124,26 @@ class MotionToolTests(unittest.TestCase):
                     root / "hand.task",
                     root / "face.task",
                 )
+
+    def test_word_builder_normalizes_filenames_and_rejects_multiword_names(self) -> None:
+        self.assertEqual(normalize_word(Path("microbe.mp4")), "MICROBE")
+        with self.assertRaisesRegex(ValueError, "one word"):
+            normalize_word(Path("two words.mp4"))
+
+    def test_word_builder_smooths_landmarks_and_writes_unverified_motion(self) -> None:
+        first_pose = sample_pose()
+        second_pose = [dict(point) for point in first_pose]
+        second_pose[11] = {"x": 0.42, "y": 0.3, "z": 0.0}
+        observations = [
+            {"time": 0, "pose_landmarks": first_pose, "hands": []},
+            {"time": 1 / 30, "pose_landmarks": second_pose, "hands": []},
+        ]
+        smoothed = smooth_landmarks(observations, alpha=0.5)
+        self.assertAlmostEqual(smoothed[1]["pose_landmarks"][11]["x"], 0.41)
+        motion = retarget_observations(smoothed, 30, "MICROBE")
+        self.assertEqual(motion.classification, "source-derived-unverified")
+        self.assertEqual(motion.gloss, "MICROBE")
+        self.assertEqual(len(motion.frames), 2)
 
 
 if __name__ == "__main__":

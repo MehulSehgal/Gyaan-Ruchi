@@ -21,4 +21,42 @@ describe("AvatarRig", () => {
     rig.resetPose();
     expect(rig.joints.get("rightWrist")?.quaternion.angleTo(before!)).toBeCloseTo(0);
   });
+
+  it("animates the procedural mouth and eyebrows from facial tracks", () => {
+    const rig = AvatarRig.createProcedural();
+    const mouth = rig.root.getObjectByName("mouth") as THREE.Mesh;
+    const leftBrow = rig.root.getObjectByName("leftEyebrow");
+    const neutralMouthHeight = mouth.scale.y;
+    const neutralBrowHeight = leftBrow?.position.y;
+
+    rig.setFace({ mouth_open: 1, left_brow_raise: 0.5, right_brow_raise: 0.25 });
+
+    expect(mouth.scale.y).toBeGreaterThan(neutralMouthHeight);
+    expect(leftBrow?.position.y).toBeGreaterThan(neutralBrowHeight!);
+    rig.resetPose();
+    expect(mouth.scale.y).toBeCloseTo(neutralMouthHeight);
+    expect(leftBrow?.position.y).toBeCloseTo(neutralBrowHeight!);
+  });
+
+  it("keeps animated fingertips in front of the torso", () => {
+    const rig = AvatarRig.createProcedural();
+    const amount = Math.sin(0.8 / 2);
+    const rest = Math.cos(0.8 / 2);
+    rig.setPose({
+      leftShoulder: [0, 0, amount, rest],
+      rightShoulder: [0, 0, -amount, rest],
+    });
+    rig.root.updateMatrixWorld(true);
+
+    for (const side of ["left", "right"]) {
+      for (const finger of ["Thumb", "Index", "Middle", "Ring", "Little"]) {
+        const tip = rig.root.getObjectByName(`${side}${finger}Tip`);
+        expect(tip).toBeDefined();
+        const position = tip!.getWorldPosition(new THREE.Vector3());
+        if (position.y >= 1.02 && position.y <= 1.76 && Math.abs(position.x) < 0.39) {
+          expect(position.z).toBeGreaterThanOrEqual(-0.001);
+        }
+      }
+    }
+  });
 });

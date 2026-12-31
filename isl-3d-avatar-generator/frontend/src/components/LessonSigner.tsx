@@ -1,8 +1,8 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { AvatarRig } from "../engine/AvatarRig";
 import { MotionPlayer } from "../engine/MotionPlayer";
 import { validateMotion } from "../engine/validation";
-import type { MotionClip, PlaybackStatus } from "../engine/types";
+import type { MotionClip, PlaybackStatus, SigningLesson } from "../engine/types";
 import { generateMotion, type GenerationResult } from "../services/api";
 import AnimationControls from "./AnimationControls";
 import AvatarViewer from "./AvatarViewer";
@@ -11,14 +11,30 @@ import VideoExporter from "./VideoExporter";
 interface LessonSignerProps {
   initialText: string;
   sampleMotionEnabled: boolean;
+  lesson: SigningLesson;
 }
 
 export default function LessonSigner({
   initialText,
   sampleMotionEnabled,
+  lesson,
 }: LessonSignerProps) {
   const playerRef = useRef<MotionPlayer | null>(null);
   const activeMotionRef = useRef<MotionClip | null>(null);
+  const lessonMotionCacheRef = useRef(new Map<string, MotionClip | null>());
+  const lessonMotionsRef = useRef<Array<MotionClip | null>>([]);
+  const lessonSequenceRef = useRef(0);
+  const lessonSentenceIndexRef = useRef(0);
+  const lessonWordIndexRef = useRef<number | null>(null);
+  const lessonEndSentenceRef = useRef(0);
+  const lessonActiveRef = useRef(false);
+  const lessonModeRef = useRef(false);
+  const lessonStatusRef = useRef<"idle" | "loading" | "playing" | "paused" | "ended" | "error">("idle");
+  const lessonWordHasMotionRef = useRef<boolean | null>(null);
+  const lessonSpeedRef = useRef(0.75);
+  const missingWordTimerRef = useRef<number | null>(null);
+  const missingWordTimerStartedAtRef = useRef(0);
+  const missingWordTimeRemainingRef = useRef(0);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [text, setText] = useState(initialText);
   const [busy, setBusy] = useState(false);
@@ -32,6 +48,17 @@ export default function LessonSigner({
   const [playbackStatus, setPlaybackStatus] = useState<PlaybackStatus>("idle");
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [loop, setLoop] = useState(true);
+  const [isLessonMode, setIsLessonMode] = useState(false);
+  const [lessonAssetsReady, setLessonAssetsReady] = useState(false);
+  const [lessonAssetError, setLessonAssetError] = useState("");
+  const [lessonSentenceIndex, setLessonSentenceIndex] = useState(0);
+  const [lessonWordIndex, setLessonWordIndex] = useState<number | null>(null);
+  const [lessonWordHasMotion, setLessonWordHasMotion] = useState<boolean | null>(null);
+  const [lessonPlaybackStatus, setLessonPlaybackStatus] = useState<
+    "idle" | "loading" | "playing" | "paused" | "ended" | "error"
+  >("idle");
+  const [lessonSpeed, setLessonSpeed] = useState(0.75);
+  const [lessonPlaybackMessage, setLessonPlaybackMessage] = useState(lesson.gloss_status);
 
   const onAvatarReady = useCallback((
     _rig: AvatarRig | null,
@@ -42,22 +69,286 @@ export default function LessonSigner({
     setCanvas(avatarCanvas);
     if (player && activeMotionRef.current) {
       player.load(activeMotionRef.current);
-      player.setSpeed(playbackSpeed);
-      player.setLoop(loop);
+      player.setSpeed(lessonModeRef.current ? lessonSpeedRef.current : playbackSpeed);
+      player.setLoop(lessonModeRef.current ? false : loop);
       player.play();
     }
   }, [loop, playbackSpeed]);
 
+  function setLessonStatus(
+    status: "idle" | "loading" | "playing" | "paused" | "ended" | "error",
+  ) {
+    lessonStatusRef.current = status;
+    setLessonPlaybackStatus(status);
+  }
+
+  function setLessonMode(active: boolean) {
+    lessonModeRef.current = active;
+    setIsLessonMode(active);
+  }
+
+  function clearMissingWordTimer() {
+    if (missingWordTimerRef.current !== null) {
+      window.clearTimeout(missingWordTimerRef.current);
+      missingWordTimerRef.current = null;
+    }
+  }
+
+  function scheduleMissingWordAdvance(delay: number, sequence: number) {
+    missingWordTimeRemainingRef.current = delay;
+    missingWordTimerStartedAtRef.current = performance.now();
+    missingWordTimerRef.current = window.setTimeout(() => {
+      missingWordTimerRef.current = null;
+      missingWordTimeRemainingRef.current = 0;
+      if (
+        sequence === lessonSequenceRef.current &&
+        lessonActiveRef.current &&
+        lessonStatusRef.current === "playing"
+      ) {
+        advanceLessonWord(sequence);
+      }
+    }, delay);
+  }
+
+  function startLessonWord(index: number, sequence: number) {
+    if (sequence !== lessonSequenceRef.current || !lessonActiveRef.current) return;
+    const sentence = lesson.sentences[lessonSentenceIndexRef.current];
+    if (!sentence || index >= sentence.sign_words.length) {
+      advanceLessonSentence(sequence);
+      return;
+    }
+
+    const word = sentence.sign_words[index];
+    const motion = lessonMotionsRef.current[index] ?? null;
+    lessonWordIndexRef.current = index;
+    lessonWordHasMotionRef.current = motion !== null;
+    setLessonWordIndex(index);
+    setLessonWordHasMotion(motion !== null);
+    setCaptionText(sentence.caption);
+    setCurrentMotion(motion);
+
+    if (!motion) {
+      activeMotionRef.current = null;
+      playerRef.current?.clear();
+      setLessonPlaybackMessage(`${word}: sign not available. Showing the word as text instead.`);
+      scheduleMissingWordAdvance(1000 / lessonSpeedRef.current, sequence);
+      return;
+    }
+
+    const player = playerRef.current;
+    if (!player) {
+      lessonActiveRef.current = false;
+      setLessonStatus("error");
+      setLessonPlaybackMessage("The 3D viewer is not ready. Reload the lesson and try again.");
+      setMessageKind("error");
+      return;
+    }
+
+    activeMotionRef.current = motion;
+    player.setSpeed(lessonSpeedRef.current);
+    player.setLoop(false);
+    player.loadWithBlend(motion);
+    player.play();
+    setPlaybackStatus("playing");
+    setLessonPlaybackMessage(
+      `${word}: playing source-derived motion marked unverified.`,
+    );
+  }
+
+  function advanceLessonWord(sequence: number) {
+    if (sequence !== lessonSequenceRef.current || !lessonActiveRef.current) return;
+    clearMissingWordTimer();
+    const nextWord = (lessonWordIndexRef.current ?? -1) + 1;
+    const sentence = lesson.sentences[lessonSentenceIndexRef.current];
+    if (sentence && nextWord < sentence.sign_words.length) {
+      startLessonWord(nextWord, sequence);
+      return;
+    }
+    advanceLessonSentence(sequence);
+  }
+
+  function advanceLessonSentence(sequence: number) {
+    if (sequence !== lessonSequenceRef.current || !lessonActiveRef.current) return;
+    clearMissingWordTimer();
+    const nextSentence = lessonSentenceIndexRef.current + 1;
+    if (nextSentence <= lessonEndSentenceRef.current) {
+      lessonSentenceIndexRef.current = nextSentence;
+      setLessonSentenceIndex(nextSentence);
+      lessonMotionsRef.current = [];
+      const sentence = lesson.sentences[nextSentence];
+      setCurrentMotion(null);
+      activeMotionRef.current = null;
+      setCaptionText(sentence.caption);
+      setLessonWordIndex(null);
+      setLessonWordHasMotion(null);
+      setLessonStatus("loading");
+      void loadLessonSentence(nextSentence, sequence);
+      return;
+    }
+    lessonActiveRef.current = false;
+    setLessonStatus("ended");
+    setLessonPlaybackMessage("Lesson playback complete. Replay a sentence or start again.");
+  }
+
+  function loadLessonSentence(sentenceIndex: number, sequence: number) {
+    if (sequence !== lessonSequenceRef.current || !lessonActiveRef.current) return;
+    const sentence = lesson.sentences[sentenceIndex];
+    if (!sentence) {
+      lessonActiveRef.current = false;
+      setLessonStatus("error");
+      setLessonPlaybackMessage("The lesson data is incomplete.");
+      return;
+    }
+    lessonSentenceIndexRef.current = sentenceIndex;
+    setLessonSentenceIndex(sentenceIndex);
+    lessonMotionsRef.current = sentence.sign_words.map(
+      (word) => lessonMotionCacheRef.current.get(word) ?? null,
+    );
+    setLessonStatus("playing");
+    startLessonWord(0, sequence);
+  }
+
+  function startLessonSequence(startSentence: number, endSentence: number) {
+    if (lessonAssetError) {
+      setLessonStatus("error");
+      setLessonPlaybackMessage(lessonAssetError);
+      return;
+    }
+    if (!lessonAssetsReady) {
+      setLessonPlaybackMessage(
+        lessonAssetError || "Loading local lesson motion files. Try again in a moment.",
+      );
+      return;
+    }
+    const sequence = lessonSequenceRef.current + 1;
+    lessonSequenceRef.current = sequence;
+    clearMissingWordTimer();
+    lessonActiveRef.current = true;
+    lessonEndSentenceRef.current = endSentence;
+    lessonSentenceIndexRef.current = startSentence;
+    lessonWordIndexRef.current = null;
+    lessonWordHasMotionRef.current = null;
+    lessonMotionsRef.current = [];
+    setLessonMode(true);
+    setLessonStatus("loading");
+    setLessonSentenceIndex(startSentence);
+    setLessonWordIndex(null);
+    setLessonWordHasMotion(null);
+    setCurrentMotion(null);
+    activeMotionRef.current = null;
+    setResearchSource(null);
+    setMessageKind("info");
+    setMessage("Playing only locally available word-motion files; missing signs are shown as text.");
+    setCaptionText(lesson.sentences[startSentence].caption);
+    playerRef.current?.clear();
+    loadLessonSentence(startSentence, sequence);
+  }
+
+  function stopLessonSequence() {
+    lessonSequenceRef.current += 1;
+    lessonActiveRef.current = false;
+    clearMissingWordTimer();
+    lessonWordIndexRef.current = null;
+    lessonWordHasMotionRef.current = null;
+    setLessonWordIndex(null);
+    setLessonWordHasMotion(null);
+    setLessonStatus("idle");
+    setLessonMode(false);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    const words = [...new Set(lesson.sentences.flatMap((sentence) => sentence.sign_words))];
+    async function preloadLessonMotions() {
+      try {
+        const manifestResponse = await fetch("/lesson-motions/manifest.json");
+        if (!manifestResponse.ok) {
+          throw new Error(`Local motion manifest request failed (${manifestResponse.status}).`);
+        }
+        const manifest: unknown = await manifestResponse.json();
+        if (
+          typeof manifest !== "object" ||
+          manifest === null ||
+          !("words" in manifest) ||
+          !Array.isArray(manifest.words) ||
+          !manifest.words.every(
+            (word) => typeof word === "string" && /^[A-Z0-9]+(?:[-_][A-Z0-9]+)*$/.test(word),
+          )
+        ) {
+          throw new Error("The local motion manifest is invalid.");
+        }
+        const availableWords = new Set(manifest.words);
+        await Promise.all(
+          words.map(async (word) => {
+            if (!availableWords.has(word)) {
+              lessonMotionCacheRef.current.set(word, null);
+              return;
+            }
+            const response = await fetch(`/lesson-motions/${encodeURIComponent(word)}.json`);
+            if (!response.ok) {
+              throw new Error(`Could not load ${word} motion (${response.status}).`);
+            }
+            const motion: unknown = await response.json();
+            if (
+              !validateMotion(motion) ||
+              (motion.classification !== "verified-isl" &&
+                motion.classification !== "source-derived-unverified") ||
+              motion.gloss.toUpperCase() !== word
+            ) {
+              throw new Error(`${word} motion is invalid, mismatched, or not a supported sign clip.`);
+            }
+            lessonMotionCacheRef.current.set(word, motion);
+          }),
+        );
+        if (!cancelled) {
+          setLessonAssetError("");
+          setLessonAssetsReady(true);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          const message =
+            error instanceof Error ? error.message : "Local lesson motion files could not be loaded.";
+          setLessonAssetError(message);
+          setLessonPlaybackMessage(message);
+          setLessonStatus("error");
+          setMessageKind("error");
+          setLessonAssetsReady(true);
+        }
+      }
+    }
+    void preloadLessonMotions();
+    return () => {
+      cancelled = true;
+    };
+  }, [lesson]);
+
+  useEffect(() => () => {
+    lessonSequenceRef.current += 1;
+    if (missingWordTimerRef.current !== null) {
+      window.clearTimeout(missingWordTimerRef.current);
+    }
+  }, []);
+
   const onPlaybackStatus = useCallback((status: PlaybackStatus) => {
     setPlaybackStatus(status);
+    if (
+      status === "ended" &&
+      lessonModeRef.current &&
+      lessonActiveRef.current &&
+      lessonStatusRef.current === "playing" &&
+      lessonWordHasMotionRef.current
+    ) {
+      advanceLessonWord(lessonSequenceRef.current);
+    }
   }, []);
 
   function clearMotion() {
+    stopLessonSequence();
     activeMotionRef.current = null;
     setCurrentMotion(null);
     setCaptionText("");
     setResearchSource(null);
-    playerRef.current?.reset();
+    playerRef.current?.clear();
     setPlaybackStatus("idle");
   }
 
@@ -71,6 +362,7 @@ export default function LessonSigner({
       setMessageKind("error");
       return;
     }
+    setLessonMode(false);
     activeMotionRef.current = motion;
     setCurrentMotion(motion);
     setCaptionText(sentence.trim().replace(/\s+/g, " "));
@@ -124,11 +416,37 @@ export default function LessonSigner({
   }
 
   function pause() {
+    if (lessonModeRef.current && lessonActiveRef.current) {
+      setLessonStatus("paused");
+      if (lessonWordHasMotionRef.current) {
+        playerRef.current?.pause();
+      } else if (missingWordTimerRef.current !== null) {
+        missingWordTimeRemainingRef.current = Math.max(
+          0,
+          missingWordTimeRemainingRef.current -
+            (performance.now() - missingWordTimerStartedAtRef.current),
+        );
+        clearMissingWordTimer();
+      }
+      return;
+    }
     playerRef.current?.pause();
     setPlaybackStatus(playerRef.current?.getPlaybackStatus() ?? "idle");
   }
 
   function resume() {
+    if (lessonModeRef.current && lessonActiveRef.current) {
+      setLessonStatus("playing");
+      if (lessonWordHasMotionRef.current) {
+        playerRef.current?.resume();
+      } else {
+        scheduleMissingWordAdvance(
+          missingWordTimeRemainingRef.current,
+          lessonSequenceRef.current,
+        );
+      }
+      return;
+    }
     playerRef.current?.resume();
     setPlaybackStatus(playerRef.current?.getPlaybackStatus() ?? "idle");
   }
@@ -141,6 +459,21 @@ export default function LessonSigner({
   function changeSpeed(speed: number) {
     setPlaybackSpeed(speed);
     playerRef.current?.setSpeed(speed);
+  }
+
+  function changeLessonSpeed(speed: number) {
+    lessonSpeedRef.current = speed;
+    setLessonSpeed(speed);
+    playerRef.current?.setSpeed(speed);
+    if (
+      lessonModeRef.current &&
+      lessonActiveRef.current &&
+      !lessonWordHasMotionRef.current &&
+      missingWordTimerRef.current !== null
+    ) {
+      clearMissingWordTimer();
+      scheduleMissingWordAdvance(1000 / speed, lessonSequenceRef.current);
+    }
   }
 
   function changeLoop(nextLoop: boolean) {
@@ -164,6 +497,114 @@ export default function LessonSigner({
             </p>
           </div>
         </div>
+        <section aria-label="Chapter lesson playback" className="lesson-playback">
+          <div className="lesson-playback-topline">
+            <span className="lesson-picture" role="img" aria-label={lesson.sentences[lessonSentenceIndex].picture_label}>
+              {lesson.sentences[lessonSentenceIndex].picture}
+            </span>
+            <div>
+              <p className="lesson-playback-kicker">
+                CHAPTER {String(lesson.chapter_number).padStart(2, "0")} · SENTENCE {lessonSentenceIndex + 1} OF {lesson.sentences.length}
+              </p>
+              <h3>{lesson.title}</h3>
+            </div>
+          </div>
+          <p className="lesson-playback-caption">
+            {lesson.sentences[lessonSentenceIndex].caption}
+          </p>
+          <p className="lesson-playback-label">Draft sign words · not a verified ISL translation</p>
+          <div aria-label="Draft sign words" className="lesson-word-list">
+            {lesson.sentences[lessonSentenceIndex].sign_words.map((word, index) => {
+              const active = lessonWordIndex === index;
+              const available = lessonMotionCacheRef.current.get(word) != null;
+              return (
+                <span
+                  aria-current={active ? "step" : undefined}
+                  className={`lesson-word-chip${active ? " active" : ""}${available ? " available" : ""}`}
+                  key={`${word}-${index}`}
+                >
+                  {word}
+                </span>
+              );
+            })}
+          </div>
+          {lessonWordIndex !== null && lessonWordHasMotion === false && (
+            <div className="missing-sign-card" role="status">
+              <strong>{lesson.sentences[lessonSentenceIndex].sign_words[lessonWordIndex]}</strong>
+              <span>Sign not available</span>
+              <small>No motion file is installed. This word is shown as text only.</small>
+            </div>
+          )}
+          <div className="lesson-playback-controls">
+            <button
+              disabled={!lessonAssetsReady || lessonPlaybackStatus === "loading" || lessonPlaybackStatus === "playing"}
+              onClick={() => {
+                if (lessonPlaybackStatus === "paused") {
+                  resume();
+                } else {
+                  startLessonSequence(0, lesson.sentences.length - 1);
+                }
+              }}
+              type="button"
+            >
+              {lessonPlaybackStatus === "paused" ? "Resume" : "Play lesson"}
+            </button>
+            <button
+              className="secondary-button"
+              disabled={lessonPlaybackStatus !== "playing"}
+              onClick={pause}
+              type="button"
+            >
+              Pause
+            </button>
+            <button
+              className="secondary-button"
+              disabled={!lessonAssetsReady}
+              onClick={() => startLessonSequence(lessonSentenceIndex, lessonSentenceIndex)}
+              type="button"
+            >
+              Replay sentence
+            </button>
+            <button
+              className="secondary-button"
+              disabled={!lessonAssetsReady || lessonSentenceIndex === 0}
+              onClick={() => startLessonSequence(lessonSentenceIndex - 1, lessonSentenceIndex - 1)}
+              type="button"
+            >
+              Previous
+            </button>
+            <button
+              className="secondary-button"
+              disabled={!lessonAssetsReady || lessonSentenceIndex === lesson.sentences.length - 1}
+              onClick={() => startLessonSequence(lessonSentenceIndex + 1, lessonSentenceIndex + 1)}
+              type="button"
+            >
+              Next
+            </button>
+          </div>
+          <label className="lesson-speed-control" htmlFor="lesson-playback-speed">
+            <span>Speed <strong>{lessonSpeed.toFixed(1)}×</strong></span>
+            <input
+              id="lesson-playback-speed"
+              max={1}
+              min={0.5}
+              onChange={(event) => changeLessonSpeed(Number(event.currentTarget.value))}
+              step={0.1}
+              type="range"
+              value={lessonSpeed}
+            />
+          </label>
+          <p
+            aria-live="polite"
+            className={lessonPlaybackStatus === "error" ? "lesson-playback-status error" : "lesson-playback-status"}
+            role={lessonPlaybackStatus === "error" ? "alert" : "status"}
+          >
+            {lessonAssetsReady && !lessonAssetError
+              ? lessonPlaybackMessage
+              : lessonAssetError || "Loading local motion files…"}
+          </p>
+          <p className="lesson-gloss-disclaimer">{lesson.gloss_status}</p>
+        </section>
         <textarea
           id="signer-text"
           maxLength={300}
@@ -206,11 +647,15 @@ export default function LessonSigner({
           role={messageKind === "error" ? "alert" : "status"}
         >
           <strong>
-            {currentMotion?.classification === "verified-isl"
-              ? "Signer-reviewed motion"
-              : currentMotion
-                ? "Research preview · unverified"
-                : "Translation status"}
+            {isLessonMode
+              ? currentMotion
+                ? "Lesson motion · unverified"
+                : "Lesson playback"
+              : currentMotion?.classification === "verified-isl"
+                ? "Signer-reviewed motion"
+                : currentMotion
+                  ? "Research preview · unverified"
+                  : "Translation status"}
           </strong>
           <span>{message}</span>
         </div>
@@ -224,25 +669,28 @@ export default function LessonSigner({
             ) : researchSource && (
               <p className="signer-review">
                 {researchSource.attribution} · {researchSource.license}. The avatar motion was
-                retargeted locally and has not been reviewed; facial grammar is not animated.
+                    retargeted locally and has not been reviewed; facial expression tracks are not
+                    included in this preview.
                 {" "}
                 <a href={researchSource.url} rel="noreferrer" target="_blank">Dataset source</a>
               </p>
             )}
-            <AnimationControls
-              loop={loop}
-              onLoopChange={changeLoop}
-              onPause={pause}
-              onPlay={play}
-              onReset={reset}
-              onResume={resume}
-              onSpeedChange={changeSpeed}
-              speed={playbackSpeed}
-              status={playbackStatus}
-            />
+            {!isLessonMode && (
+              <AnimationControls
+                loop={loop}
+                onLoopChange={changeLoop}
+                onPause={pause}
+                onPlay={play}
+                onReset={reset}
+                onResume={resume}
+                onSpeedChange={changeSpeed}
+                speed={playbackSpeed}
+                status={playbackStatus}
+              />
+            )}
           </>
         )}
-        {!currentMotion && (
+        {!currentMotion && !isLessonMode && (
           <p className="signer-empty-note">
             {sampleMotionEnabled
               ? "The exact local research sample is “hello how are you.” Other unsupported text leaves the avatar neutral; this sample is not a verified ISL translation."
@@ -265,7 +713,11 @@ export default function LessonSigner({
             <p>
               {currentMotion?.classification === "verified-isl"
                 ? "Playing reviewed motion"
-                : currentMotion
+                : isLessonMode && lessonWordHasMotion === false
+                  ? "Sign not available · text fallback"
+                  : isLessonMode && lessonPlaybackStatus === "playing"
+                    ? "Playing chapter lesson"
+                    : currentMotion
                   ? "Playing unverified source-derived motion"
                   : "Waiting for sign data"}
             </p>
@@ -282,17 +734,23 @@ export default function LessonSigner({
             </div>
           </div>
           <p className="avatar-caption-text">
-            {currentMotion
+            {isLessonMode
+              ? lesson.sentences[lessonSentenceIndex].caption
+              : currentMotion
               ? captionText
               : text.trim()
                 ? "No matching sign motion is available for this phrase."
                 : "Enter a phrase or preview the sample to see its caption."}
           </p>
-          {currentMotion && (
+          {isLessonMode && lessonWordIndex !== null ? (
+            <p className="avatar-caption-gloss">
+              Draft word <span>{lesson.sentences[lessonSentenceIndex].sign_words[lessonWordIndex]}</span>
+            </p>
+          ) : currentMotion && !isLessonMode ? (
             <p className="avatar-caption-gloss">
               ISL gloss <span>{currentMotion.gloss}</span>
             </p>
-          )}
+          ) : null}
         </section>
       </div>
     </section>

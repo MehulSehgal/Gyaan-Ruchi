@@ -178,4 +178,40 @@ def retarget_observation(
                         )
                     )
                     previous_world_rotation = world_rotation
+    facial_motion = retarget_face(observation, calibration)
+    if facial_motion is not None:
+        rotations["head"] = facial_motion[0]
     return rotations
+
+
+def retarget_face(
+    observation: dict[str, Any], calibration: Calibration
+) -> tuple[tuple[float, float, float, float], dict[str, float]] | None:
+    landmarks = observation.get("face_landmarks")
+    if not isinstance(landmarks, list) or len(landmarks) < 468:
+        return None
+
+    points = [calibration.point_to_avatar(point) for point in landmarks]
+    forehead = points[10]
+    chin = points[152]
+    face_height = float(np.linalg.norm(chin - forehead))
+    if face_height < 1e-5:
+        return None
+
+    mouth_gap = float(np.linalg.norm(points[13] - points[14])) / face_height
+    mouth_open = float(np.clip((mouth_gap - 0.015) / 0.16, 0.0, 1.0))
+
+    def brow_raise(eye_indices: tuple[int, int], brow_index: int) -> float:
+        eye_center = (points[eye_indices[0]] + points[eye_indices[1]]) / 2
+        lift = float((points[brow_index][1] - eye_center[1]) / face_height)
+        return float(np.clip((lift - 0.035) * 8.0, 0.0, 1.0))
+
+    head_rotation = quaternion_between(
+        np.array([0.0, -1.0, 0.0]),
+        chin - forehead,
+    )
+    return head_rotation, {
+        "mouth_open": mouth_open,
+        "left_brow_raise": brow_raise((159, 145), 105),
+        "right_brow_raise": brow_raise((386, 374), 334),
+    }

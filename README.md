@@ -88,6 +88,23 @@ and recordings with an ISL signer before using them for instruction. The export
 format depends on browser support (usually WebM).
 The before and after quizzes give a simple learning measure (scores are not saved after reload).
 
+## Build word motion locally
+
+For the React/Three.js lesson prototype, place one consented, single-word signer
+video per file in `/sign_videos`, named after the gloss (for example,
+`MICROBE.mp4`). With the optional vision requirements and a locally supplied
+MediaPipe Holistic Landmarker `.task` model installed, run:
+
+    cd isl-3d-avatar-generator
+    backend/.venv/bin/python tools/build_word_motions.py --model /path/to/holistic_landmarker.task
+
+The tool smooths Holistic pose, hand, and face landmarks, reuses the existing
+calibration/retargeting code, and writes `WORD.json` clips to
+`frontend/public/lesson-motions/`. Outputs are source-derived and unverified;
+qualified ISL review is required before any motion is presented as verified.
+Videos and generated motions stay local and are not committed. The tool refuses
+to overwrite existing clips unless `--overwrite` is passed.
+
 ## Current limits
 - Glosses are AI-assisted drafts until an ISL signer checks them; they are not verified ISL translations.
 - No sample sign videos are included. Gloss words are prompts, not sign demonstrations.

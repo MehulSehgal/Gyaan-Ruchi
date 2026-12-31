@@ -44,8 +44,8 @@ const microorganismQuestions = [
 
 export default function LessonExperience() {
   const [activeChapterId, setActiveChapterId] = useState("invisible-living-world");
-  const [activeStep, setActiveStep] = useState(2);
-  const [visitedSteps, setVisitedSteps] = useState<Set<number>>(() => new Set([2]));
+  const [activeStep, setActiveStep] = useState(0);
+  const [visitedSteps, setVisitedSteps] = useState<Set<number>>(() => new Set([0]));
   const [answers, setAnswers] = useState<(number | null)[]>([null, null, null]);
 
   function goToStep(index: number) {
@@ -69,8 +69,8 @@ export default function LessonExperience() {
 
   function selectChapter(chapterId: string) {
     setActiveChapterId(chapterId);
-    setActiveStep(2);
-    setVisitedSteps(new Set([2]));
+    setActiveStep(0);
+    setVisitedSteps(new Set([0]));
     setAnswers([null, null, null]);
   }
 

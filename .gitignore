@@ -7,5 +7,3 @@ __pycache__/
 *.avi
 *.mov
 *.mkv
-isl-3d-avatar-generator/frontend/public/lesson-motions/*.json
-!isl-3d-avatar-generator/frontend/public/lesson-motions/manifest.json

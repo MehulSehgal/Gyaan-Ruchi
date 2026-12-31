@@ -20,7 +20,8 @@ Start the frontend in a second terminal:
 
 Open http://127.0.0.1:8000. The avatar animates only for exact supported motion data. The bundled
 “hello how are you” research sample is unverified and is not a chapter translation; other unsupported
-text leaves the avatar neutral.
+text leaves the avatar neutral. The chapter library includes a Crop Production lesson, but no
+signer-reviewed Crop Production motion is bundled yet.
 
 The older lightweight lesson page can still be served without the 3D avatar:
 

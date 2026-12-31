@@ -48,14 +48,15 @@ cd ../backend && .venv/bin/python -m unittest discover -s tests -v
 
 ## Using the prototype
 
-1. Start with the sample Class 8 Science lesson, **How does milk become curd?**
+1. Start with **Crop Production and Management** or **Microorganisms: Friend and Foe**. The Crop
+   Production chapter includes a short explanation, crop-cycle visual, and quiz.
 2. Follow **Learn**, **See it**, **Watch it**, **Sign it**, and **Check it**. In **Sign it**, enter
-   English text to check the local API and see the procedural 3D avatar. The avatar moves only when
-   an exact signer-reviewed translation and verified motion are installed, or for the single exact
-   ISLVT research sample **“hello how are you”** when its local motion asset is installed. That
-   sample is source-derived, not reviewed by a Deaf ISL educator, may be inaccurate, and is not for
-   teaching. Other unsupported text leaves the avatar neutral; the technical arm-wave is never
-   used as a sign.
+   English text to check the local API and see the procedural 3D avatar with an English caption.
+   The avatar moves only when an exact signer-reviewed translation and verified motion are installed,
+   or for the single exact ISLVT research sample **“hello how are you”**. That sample is
+   source-derived, not reviewed by a Deaf ISL educator, may be inaccurate, and is not for teaching.
+   No signer-reviewed Crop Production motion is bundled. Unsupported text leaves the avatar neutral;
+   the technical arm-wave is never used as a sign.
 3. The lesson is a prototype draft. No signer-reviewed clip or validated translation is bundled;
    add an appropriately licensed local clip in **Watch it** to preview the player. The video stays
    in the browser and is not uploaded.

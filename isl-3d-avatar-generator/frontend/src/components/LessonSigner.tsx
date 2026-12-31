@@ -8,11 +8,19 @@ import AnimationControls from "./AnimationControls";
 import AvatarViewer from "./AvatarViewer";
 import VideoExporter from "./VideoExporter";
 
-export default function LessonSigner() {
+interface LessonSignerProps {
+  initialText: string;
+  sampleMotionEnabled: boolean;
+}
+
+export default function LessonSigner({
+  initialText,
+  sampleMotionEnabled,
+}: LessonSignerProps) {
   const playerRef = useRef<MotionPlayer | null>(null);
   const activeMotionRef = useRef<MotionClip | null>(null);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(
     "Only exact reviewed translations or clearly labelled local research previews can animate.",
@@ -147,7 +155,11 @@ export default function LessonSigner() {
           <span aria-hidden="true" className="signer-tools-icon">✳</span>
           <div>
             <label htmlFor="signer-text">What should the avatar sign?</label>
-            <p>Try a phrase or this prototype's sample.</p>
+            <p>
+              {sampleMotionEnabled
+                ? "Try a phrase or preview this prototype's research sample."
+                : "Chapter summary · English, not an ISL translation."}
+            </p>
           </div>
         </div>
         <textarea
@@ -164,14 +176,16 @@ export default function LessonSigner() {
             {busy ? "Checking…" : "Generate ISL animation"}
           </button>
         </div>
-        <button
-          className="sample-motion-button"
-          disabled={busy}
-          onClick={() => void submitText("hello how are you")}
-          type="button"
-        >
-          <span aria-hidden="true">▶</span> Preview unverified sample motion
-        </button>
+        {sampleMotionEnabled && (
+          <button
+            className="sample-motion-button"
+            disabled={busy}
+            onClick={() => void submitText("hello how are you")}
+            type="button"
+          >
+            <span aria-hidden="true">▶</span> Preview unverified sample motion
+          </button>
+        )}
         <p className="signer-privacy-note">
           Text is sent only to the local prototype service. No external AI API is used.
         </p>
@@ -219,8 +233,9 @@ export default function LessonSigner() {
         )}
         {!currentMotion && (
           <p className="signer-empty-note">
-            The exact local research sample is “hello how are you.” Other unsupported text leaves
-            the avatar neutral; this sample is not a verified ISL translation.
+            {sampleMotionEnabled
+              ? "The exact local research sample is “hello how are you.” Other unsupported text leaves the avatar neutral; this sample is not a verified ISL translation."
+              : "No signer-reviewed motion is installed for this chapter. The avatar remains neutral instead of guessing signs."}
           </p>
         )}
         <VideoExporter canvas={canvas} />

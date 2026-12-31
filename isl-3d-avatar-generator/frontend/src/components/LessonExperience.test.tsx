@@ -11,25 +11,46 @@ vi.mock("../services/api", () => ({ generateMotion: vi.fn() }));
 afterEach(cleanup);
 
 describe("LessonExperience", () => {
-  it("opens on the avatar and shows the full chapter library", () => {
+  it("opens on the crop chapter and makes the existing microorganism chapter selectable", () => {
     render(<LessonExperience />);
 
     expect(screen.getByRole("navigation", { name: "Chapter menu" })).toBeInTheDocument();
-    expect(screen.getByText("1 of 18 chapters ready")).toBeInTheDocument();
+    expect(screen.getByText("2 of 18 chapters ready")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Crop Production and Management/ }),
+    ).toHaveAttribute("aria-current", "page");
     expect(
       screen.getByRole("button", { name: /Microorganisms: Friend and Foe/ }),
-    ).toHaveAttribute("aria-current", "page");
+    ).toBeEnabled();
     expect(
       screen.getByRole("button", { name: /Synthetic Fibres and Plastics/ }),
     ).toBeDisabled();
     expect(screen.getByRole("region", { name: "3D avatar viewer" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Avatar captions" })).toHaveTextContent(
-      "Enter a phrase or preview the sample",
+      "No matching sign motion is available",
     );
+    expect(screen.getByRole("textbox", { name: "What should the avatar sign?" })).toHaveValue(
+      "Farmers prepare soil, sow healthy seeds, care for crops, and harvest them.",
+    );
+    expect(screen.queryByRole("button", { name: /Preview unverified sample motion/ })).toBeNull();
+  });
+
+  it("teaches crop production through a visual sequence and chapter-specific quiz", () => {
+    render(<LessonExperience />);
+    const lessonNav = within(screen.getByRole("navigation", { name: "Lesson sections" }));
+
+    fireEvent.click(lessonNav.getByRole("button", { name: /Learn/ }));
+    expect(screen.getByText(/Farmers follow several steps/)).toBeInTheDocument();
+    fireEvent.click(lessonNav.getByRole("button", { name: /See it/ }));
+    expect(screen.getByRole("list", { name: "Crop production stages" })).toBeInTheDocument();
+    expect(screen.getByText("Harvest and store")).toBeInTheDocument();
+    fireEvent.click(lessonNav.getByRole("button", { name: /Check it/ }));
+    expect(screen.getByRole("group", { name: /Why do farmers loosen and turn the soil/ })).toBeInTheDocument();
   });
 
   it("guides the learner through the lesson and gives retryable quiz feedback", () => {
     render(<LessonExperience />);
+    fireEvent.click(screen.getByRole("button", { name: /Microorganisms: Friend and Foe/ }));
     const lessonNav = within(screen.getByRole("navigation", { name: "Lesson sections" }));
 
     expect(screen.getByRole("heading", { name: "How does milk become curd?" })).toBeInTheDocument();
@@ -48,6 +69,7 @@ describe("LessonExperience", () => {
 
   it("explains incorrect answers and marks the lesson check complete when corrected", () => {
     render(<LessonExperience />);
+    fireEvent.click(screen.getByRole("button", { name: /Microorganisms: Friend and Foe/ }));
     fireEvent.click(
       within(screen.getByRole("navigation", { name: "Lesson sections" }))
         .getByRole("button", { name: /Check it/ }),
@@ -82,7 +104,7 @@ describe("LessonExperience", () => {
     await waitFor(() =>
       expect(screen.getByText(/No signer-verified translation and motion/)).toBeInTheDocument(),
     );
-    expect(screen.getByText(/Other unsupported text leaves the avatar neutral/)).toBeInTheDocument();
+    expect(screen.getByText(/No signer-reviewed motion is installed for this chapter/)).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Avatar captions" })).toHaveTextContent(
       "No matching sign motion is available",
     );

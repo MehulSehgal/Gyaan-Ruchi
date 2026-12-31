@@ -1,6 +1,14 @@
-# Project Name
+# Gyaan Ruchi
 
-🚀 **[Live Demo]([https://your-demo-link.com](https://drive.google.com/file/d/1g4E4zFGQlc8LyLFL33QRjOqfltWCpXCE/view?usp=sharing))** • 📊 **[Presentation (PPT)]([https://your-ppt-link.com](https://drive.google.com/file/d/1g4E4zFGQlc8LyLFL33QRjOqfltWCpXCE/view?usp=sharing))** • 🎨 **[Prototype](**https://your-prototype-link.com**)**
+[![Live Prototype](https://img.shields.io/badge/Prototype-Live%20on%20Vercel-000000?style=for-the-badge&logo=vercel)](https://gyaan-ruchi.vercel.app)
+[![Demo Video](https://img.shields.io/badge/Demo-Watch%20Video-4285F4?style=for-the-badge&logo=googledrive)](https://drive.google.com/file/d/17OUvlKFuv68HJCWmpTvm62m9uGorNFa2/view?usp=share_link)
+[![Presentation](https://img.shields.io/badge/PPT-View%20Deck-FBBC05?style=for-the-badge&logo=googleslides)](https://drive.google.com/file/d/1g4E4zFGQlc8LyLFL33QRjOqfltWCpXCE/view?usp=sharing)
+
+| Resource | Link |
+| :--- | :--- |
+| **Prototype** | [gyaan-ruchi.vercel.app](https://gyaan-ruchi.vercel.app) |
+| **Demo Video** | [Google Drive Demo](https://drive.google.com/file/d/17OUvlKFuv68HJCWmpTvm62m9uGorNFa2/view?usp=share_link) |
+| **Presentation (PPT)** | [Google Drive Deck](https://drive.google.com/file/d/1g4E4zFGQlc8LyLFL33QRjOqfltWCpXCE/view?usp=sharing) |
 
 
 # Gyaan Ruchi

@@ -47,7 +47,6 @@ export default function LessonExperience() {
   const [activeStep, setActiveStep] = useState(3);
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(() => new Set([3]));
   const [answers, setAnswers] = useState<(number | null)[]>([null, null, null]);
-  const [practised, setPractised] = useState(false);
 
   function goToStep(index: number) {
     setActiveStep(index);
@@ -65,7 +64,6 @@ export default function LessonExperience() {
   const chapterTitle = activeChapter.title;
   const lessonTitle = activeChapter.title;
   const lessonDescription = activeChapter.description;
-  const signerText = activeChapter.sentences.map((s) => s.caption).join(" ");
   const activeQuestions = microorganismQuestions;
   const quizComplete = activeQuestions.every((question, index) => answers[index] === question.answer);
 
@@ -74,7 +72,6 @@ export default function LessonExperience() {
     setActiveStep(3);
     setVisitedSteps(new Set([3]));
     setAnswers([null, null, null]);
-    setPractised(false);
   }
 
   return (
@@ -210,11 +207,9 @@ export default function LessonExperience() {
             <LessonSigner
               key={`watch-${activeChapterId}`}
               lesson={activeChapter}
-              initialText={signerText}
-              sampleMotionEnabled
+              mode="watch"
             />
             <p className="lesson-source-note">
-              Avatar prototype, not a human signer. ISL review pending.{" "}
               <a href="https://ciet.ncert.gov.in/sign" rel="noreferrer" target="_blank">
                 Look up signs in ISL (NCERT)
               </a>
@@ -226,41 +221,11 @@ export default function LessonExperience() {
           <section className="lesson-card" aria-labelledby="practice-heading">
             <p className="lesson-kicker">04 · SIGN IT</p>
             <h3 id="practice-heading">Explore the lesson with a signing avatar</h3>
-            <p>
-              Key words in ISL (unverified), not a full translation. Only words with real local
-              motion clips are shown and signed.
-            </p>
             <LessonSigner
-              key={activeChapterId}
+              key={`sign-${activeChapterId}`}
               lesson={activeChapter}
-              initialText={signerText}
-              sampleMotionEnabled
+              mode="sign"
             />
-            <h4 className="practice-heading">Practise at your own pace</h4>
-            <div className="practice-prompt">
-              <span className="practice-label">MEANING TO PRACTISE · ENGLISH, NOT AN ISL GLOSS</span>
-              <p>
-                Microorganisms are tiny living things. Some help make food; others can cause disease.
-              </p>
-            </div>
-            <p>
-              Practise this idea using signs taught by your teacher or signer. You can practise
-              without a camera; this activity does not record or score your signing.
-            </p>
-            <div className="practice-actions">
-              <button className="secondary-button" onClick={() => setPractised(false)} type="button">
-                Review the meaning
-              </button>
-              <button onClick={() => setPractised(true)} type="button">
-                I practised this idea
-              </button>
-            </div>
-            {practised && (
-              <p className="practice-feedback" role="status">
-                Nice work practising. Remember that microorganisms may help make food, recycle dead
-                matter, or cause illness.
-              </p>
-            )}
           </section>
           )}
 

@@ -2097,3 +2097,12 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+
+/* Sticky avatar on desktop so it stays visible while pressing buttons */
+@media (min-width: 761px) {
+  .signer-avatar {
+    position: sticky;
+    top: 18px;
+    align-self: start;
+  }
+}

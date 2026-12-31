@@ -17,7 +17,7 @@ export class MotionPlayer {
   private lastPose: Record<string, [number, number, number, number]> | null = null;
   private returningToRest = false;
   private restStartedAt = 0;
-  private restDuration = 0.35;
+  private restDuration = 0.45;
 
   constructor(private readonly rig: AvatarRig) {}
 
@@ -147,7 +147,7 @@ export class MotionPlayer {
     this.loop = loop;
   }
 
-  returnToRest(duration = 0.35, now = performance.now()): void {
+  returnToRest(duration = 0.45, now = performance.now()): void {
     this.blendFrom = this.rig.getPose();
     this.blendFaceFrom = this.rig.getFace();
     this.restStartedAt = now;
@@ -213,7 +213,7 @@ export class MotionPlayer {
             name.includes("Middle") ||
             name.includes("Ring") ||
             name.includes("Little");
-          const alpha = isFinger ? 0.72 : 0.5;
+          const alpha = isFinger ? 0.68 : 0.42;
           const prev = this.lastPose[name] ?? targetPose[name];
           const next = targetPose[name] ?? prev;
           smoothed[name] = MotionInterpolator.blendPoses({ [name]: prev }, { [name]: next }, alpha)[name];

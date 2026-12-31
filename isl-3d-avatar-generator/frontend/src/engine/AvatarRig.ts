@@ -124,6 +124,12 @@ function makeFinger(
   }
 }
 
+const UPPER_ARM_LENGTH = 0.48;
+const FOREARM_LENGTH = 0.42;
+const SHOULDER_OFFSET_X = 0.42;
+const TORSO_CLEAR_RX = 0.41;
+const TORSO_CLEAR_RZ = 0.4;
+
 function makeHand(
   wrist: THREE.Group,
   side: Side,
@@ -131,18 +137,18 @@ function makeHand(
 ): THREE.Group {
   const hand = new THREE.Group();
   hand.name = `${side}Hand`;
-  hand.position.set(0, 0, 0.04);
-  hand.scale.setScalar(1.12);
+  hand.position.set(0, 0, 0);
+  hand.scale.setScalar(0.38);
   wrist.add(hand);
 
-  // Flat tapered palm (wider at knuckles, narrower at wrist)
+  // Flat tapered palm, narrow at the wrist
   const palm = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.118, 0.082, 0.24, 16),
+    new THREE.CylinderGeometry(0.118, 0.062, 0.24, 12),
     skinMaterial,
   );
   palm.name = `${side}Palm`;
   palm.position.set(0, -0.12, 0);
-  palm.scale.set(1, 1, 0.34);
+  palm.scale.set(1, 1, 0.18);
   palm.castShadow = true;
   palm.receiveShadow = true;
   hand.add(palm);
@@ -160,29 +166,29 @@ function makeArm(root: THREE.Group, side: Side, joints: Map<string, THREE.Object
   const sign = side === "left" ? -1 : 1;
   const shoulder = new THREE.Group();
   shoulder.name = `${side}Shoulder`;
-  shoulder.position.set(sign * 0.39, 1.57, 0);
+  shoulder.position.set(sign * SHOULDER_OFFSET_X, 1.57, 0);
   shoulder.rotation.z = sign * 0.08;
   shoulder.rotation.x = -0.06;
   root.add(shoulder);
   joints.set(shoulder.name, shoulder);
-  sphere(shoulder, `${side}ShoulderJoint`, [0, 0, 0], [0.12, 0.12, 0.12], skinMaterial);
-  capsuleSegment(shoulder, `${side}UpperArm`, 0.48, 0.095, skinMaterial);
+  sphere(shoulder, `${side}ShoulderJoint`, [0, 0, 0], [0.095, 0.095, 0.095], skinMaterial);
+  capsuleSegment(shoulder, `${side}UpperArm`, UPPER_ARM_LENGTH, 0.072, skinMaterial);
 
   const elbow = new THREE.Group();
   elbow.name = `${side}Elbow`;
-  elbow.position.y = -0.48;
+  elbow.position.y = -UPPER_ARM_LENGTH;
   elbow.rotation.x = -0.22;
   shoulder.add(elbow);
   joints.set(elbow.name, elbow);
-  sphere(elbow, `${side}ElbowJoint`, [0, 0, 0], [0.075, 0.075, 0.075], skinMaterial);
-  capsuleSegment(elbow, `${side}Forearm`, 0.43, 0.073, skinMaterial);
+  sphere(elbow, `${side}ElbowJoint`, [0, 0, 0], [0.06, 0.06, 0.06], skinMaterial);
+  capsuleSegment(elbow, `${side}Forearm`, FOREARM_LENGTH, 0.052, skinMaterial);
 
   const wrist = new THREE.Group();
   wrist.name = `${side}Wrist`;
-  wrist.position.y = -0.43;
+  wrist.position.y = -FOREARM_LENGTH;
   elbow.add(wrist);
   joints.set(wrist.name, wrist);
-  sphere(wrist, `${side}WristJoint`, [0, 0, 0], [0.05, 0.05, 0.05], skinMaterial);
+  sphere(wrist, `${side}WristJoint`, [0, 0, 0], [0.038, 0.038, 0.038], skinMaterial);
   makeHand(wrist, side, joints);
 }
 
@@ -216,9 +222,6 @@ export class AvatarRig {
   readonly joints: ReadonlyMap<string, THREE.Object3D>;
   private readonly neutralRotations = new Map<string, THREE.Quaternion>();
   private readonly neutralPose: Record<string, QuaternionTuple> = {};
-  private readonly handGroups: THREE.Group[] = [];
-  private readonly fingertips: THREE.Object3D[] = [];
-  private readonly neutralHandPositions = new Map<THREE.Group, THREE.Vector3>();
   private readonly faceControls: {
     mouth: THREE.Mesh;
     leftBrow: THREE.Mesh;
@@ -227,6 +230,10 @@ export class AvatarRig {
     leftBrowY: number;
     rightBrowY: number;
   } | null;
+  private readonly lastElbowPos: Record<Side, THREE.Vector3 | null> = {
+    left: null,
+    right: null,
+  };
   private facialMotion: FacialMotion = {
     mouth_open: 0,
     left_brow_raise: 0,
@@ -249,16 +256,6 @@ export class AvatarRig {
         joint.quaternion.z,
         joint.quaternion.w,
       ];
-    }
-    for (const side of ["left", "right"] as const) {
-      const hand = root.getObjectByName(`${side}Hand`);
-      if (!(hand instanceof THREE.Group)) continue;
-      this.handGroups.push(hand);
-      this.neutralHandPositions.set(hand, hand.position.clone());
-      for (const finger of ["Thumb", "Index", "Middle", "Ring", "Little"] as const) {
-        const fingertip = hand.getObjectByName(`${side}${finger}Tip`);
-        if (fingertip) this.fingertips.push(fingertip);
-      }
     }
   }
 
@@ -345,9 +342,6 @@ export class AvatarRig {
       const neutral = this.neutralRotations.get(name);
       if (neutral) joint.quaternion.copy(neutral);
     }
-    for (const [hand, position] of this.neutralHandPositions) {
-      hand.position.copy(position);
-    }
     this.setFace(undefined);
   }
 
@@ -370,7 +364,130 @@ export class AvatarRig {
       this.clampJointAngle(name, q);
       joint.quaternion.copy(q);
     }
-    this.keepFingertipsInFrontOfTorso();
+    this.solveArmTwoBoneIK("left", -1, pose);
+    this.solveArmTwoBoneIK("right", 1, pose);
+  }
+
+  private pushOutsideTorso(point: THREE.Vector3, sideSign: number): void {
+    if (point.y < 0.85 || point.y > 1.8) return;
+    const nx = point.x / TORSO_CLEAR_RX;
+    const nz = point.z / TORSO_CLEAR_RZ;
+    const distSq = nx * nx + nz * nz;
+    if (distSq < 1) {
+      if (Math.abs(point.z) < 0.01 && Math.abs(point.x) < 0.01) {
+        point.set(sideSign * TORSO_CLEAR_RX, point.y, TORSO_CLEAR_RZ * 0.5);
+        return;
+      }
+      // Push outward and forward so arms stay visible beside or in front of torso
+      const zBias = point.z < 0.08 ? 0.14 : point.z;
+      const len = Math.sqrt((point.x / TORSO_CLEAR_RX) ** 2 + (zBias / TORSO_CLEAR_RZ) ** 2);
+      const scale = len > 1e-4 ? 1.03 / len : 1.03;
+      point.x *= scale;
+      point.z = zBias * scale;
+    }
+  }
+
+  private solveArmTwoBoneIK(
+    side: Side,
+    sign: number,
+    pose: Record<string, QuaternionTuple>,
+  ): void {
+    const shoulder = this.joints.get(`${side}Shoulder`);
+    const elbow = this.joints.get(`${side}Elbow`);
+    const rawS = pose[`${side}Shoulder`];
+    const rawE = pose[`${side}Elbow`];
+    if (!shoulder || !elbow || !rawS || !rawE) return;
+
+    const qS = new THREE.Quaternion(rawS[0], rawS[1], rawS[2], rawS[3]).normalize();
+    const qE = new THREE.Quaternion(rawE[0], rawE[1], rawE[2], rawE[3]).normalize();
+    const shoulderPos = new THREE.Vector3(sign * SHOULDER_OFFSET_X, 1.57, 0);
+
+    // Derive wrist target from landmark-retargeted arm pose (exact rest lengths)
+    const upperVec = new THREE.Vector3(0, -UPPER_ARM_LENGTH, 0).applyQuaternion(qS);
+    const foreVec = new THREE.Vector3(0, -FOREARM_LENGTH, 0).applyQuaternion(
+      qS.clone().multiply(qE),
+    );
+    const wristTarget = shoulderPos.clone().add(upperVec).add(foreVec);
+    // Keep signing space comfortably in front of body, waist to face
+    wristTarget.y = THREE.MathUtils.clamp(wristTarget.y, 0.9, 1.98);
+    this.pushOutsideTorso(wristTarget, sign);
+
+    const toWrist = wristTarget.clone().sub(shoulderPos);
+    const maxReach = UPPER_ARM_LENGTH + FOREARM_LENGTH - 0.006;
+    const minReach = Math.abs(UPPER_ARM_LENGTH - FOREARM_LENGTH) + 0.08;
+    const d = THREE.MathUtils.clamp(toWrist.length(), minReach, maxReach);
+    const dir = toWrist.lengthSq() > 1e-6
+      ? toWrist.normalize()
+      : new THREE.Vector3(0, -1, 0.2).normalize();
+    const clampedWrist = shoulderPos.clone().addScaledVector(dir, d);
+
+    // Law of cosines for exact two-bone IK elbow position
+    const cosAngle = THREE.MathUtils.clamp(
+      (UPPER_ARM_LENGTH * UPPER_ARM_LENGTH + d * d - FOREARM_LENGTH * FOREARM_LENGTH) /
+        (2 * UPPER_ARM_LENGTH * d),
+      -1,
+      1,
+    );
+    const a = UPPER_ARM_LENGTH * cosAngle;
+    const h = Math.sqrt(Math.max(0, UPPER_ARM_LENGTH * UPPER_ARM_LENGTH - a * a));
+    const midPoint = shoulderPos.clone().addScaledVector(dir, a);
+
+    // Pole vector: upper arms relaxed near torso, elbows down and slightly out
+    const pole = new THREE.Vector3(sign * 0.72, -0.68, 0.14).normalize();
+    let bendDir = pole.clone().addScaledVector(dir, -pole.dot(dir));
+    if (bendDir.lengthSq() < 1e-4) {
+      bendDir = new THREE.Vector3(sign, 0, 0.25).normalize();
+    } else {
+      bendDir.normalize();
+    }
+
+    const elbowPos = midPoint.clone().addScaledVector(bendDir, h);
+    // Force elbows strictly in front of or beside torso (camera is at +Z)
+    const minElbowZ = 0.05;
+    const prevElbow = this.lastElbowPos[side];
+    if (elbowPos.z < minElbowZ || (elbowPos.y >= 0.85 && elbowPos.y <= 1.8 && (elbowPos.x / TORSO_CLEAR_RX) ** 2 + (elbowPos.z / TORSO_CLEAR_RZ) ** 2 < 1)) {
+      const swivelAxis = dir.clone();
+      let bestElbow = elbowPos.clone();
+      let bestScore = -Infinity;
+      for (let i = 0; i < 36; i += 1) {
+        const angle = (i / 36) * Math.PI * 2;
+        const candDir = bendDir.clone().applyAxisAngle(swivelAxis, angle);
+        const cand = midPoint.clone().addScaledVector(candDir, h);
+        const torsoClear = (cand.x / TORSO_CLEAR_RX) ** 2 + (cand.z / TORSO_CLEAR_RZ) ** 2;
+        if (torsoClear >= 1.0 && cand.z >= minElbowZ) {
+          const continuity = prevElbow ? -cand.distanceTo(prevElbow) * 1.4 : 0;
+          const score = cand.x * sign * 0.9 - cand.y * 0.45 + cand.z * 0.55 + continuity;
+          if (score > bestScore) {
+            bestScore = score;
+            bestElbow = cand;
+          }
+        }
+      }
+      elbowPos.copy(bestElbow);
+      if (elbowPos.z < minElbowZ) {
+        elbowPos.z = minElbowZ;
+      }
+    }
+    this.lastElbowPos[side] = elbowPos.clone();
+
+    // Apply exact unit-vector rotations (constant bone lengths, zero scaling)
+    const down = new THREE.Vector3(0, -1, 0);
+    const upperDir = elbowPos.clone().sub(shoulderPos).normalize();
+    const foreDir = clampedWrist.clone().sub(elbowPos).normalize();
+    const shoulderWorldQ = new THREE.Quaternion().setFromUnitVectors(down, upperDir);
+    const foreWorldQ = new THREE.Quaternion().setFromUnitVectors(down, foreDir);
+    const elbowLocalQ = shoulderWorldQ.clone().invert().multiply(foreWorldQ).normalize();
+
+    shoulder.quaternion.copy(shoulderWorldQ);
+    elbow.quaternion.copy(elbowLocalQ);
+    // Keep wrist naturally aligned with forearm (no sharp twisting)
+    const wrist = this.joints.get(`${side}Wrist`);
+    if (wrist && pose[`${side}Wrist`]) {
+      const rw = pose[`${side}Wrist`];
+      const qW = new THREE.Quaternion(rw[0], rw[1], rw[2], rw[3]).normalize();
+      this.clampJointAngle(`${side}Wrist`, qW);
+      wrist.quaternion.copy(qW);
+    }
   }
 
   private clampJointAngle(name: string, q: THREE.Quaternion): void {
@@ -380,14 +497,15 @@ export class AvatarRig {
       euler.y = THREE.MathUtils.clamp(euler.y, -0.85, 0.85);
       euler.z = THREE.MathUtils.clamp(euler.z, -0.45, 0.45);
     } else if (name.endsWith("Elbow")) {
-      // Prevent hyperextension backwards past straight arm
-      euler.x = THREE.MathUtils.clamp(euler.x, -2.55, 0.15);
-      euler.y = THREE.MathUtils.clamp(euler.y, -1.6, 1.6);
-      euler.z = THREE.MathUtils.clamp(euler.z, -1.2, 1.2);
+      // Stop elbow flipping / hyperextension backwards
+      euler.x = THREE.MathUtils.clamp(euler.x, -2.4, 0.08);
+      euler.y = THREE.MathUtils.clamp(euler.y, -1.35, 1.35);
+      euler.z = THREE.MathUtils.clamp(euler.z, -0.45, 0.45);
     } else if (name.endsWith("Wrist")) {
-      euler.x = THREE.MathUtils.clamp(euler.x, -1.45, 1.45);
-      euler.y = THREE.MathUtils.clamp(euler.y, -1.2, 1.2);
-      euler.z = THREE.MathUtils.clamp(euler.z, -1.2, 1.2);
+      // Prevent excessive wrist twisting
+      euler.x = THREE.MathUtils.clamp(euler.x, -1.15, 1.15);
+      euler.y = THREE.MathUtils.clamp(euler.y, -0.95, 0.95);
+      euler.z = THREE.MathUtils.clamp(euler.z, -0.85, 0.85);
     } else if (name.endsWith("Shoulder")) {
       euler.x = THREE.MathUtils.clamp(euler.x, -2.9, 1.4);
       euler.y = THREE.MathUtils.clamp(euler.y, -2.0, 2.0);
@@ -435,35 +553,5 @@ export class AvatarRig {
     mouth.scale.y = mouthScaleY * (1 + this.facialMotion.mouth_open * 3);
     leftBrow.position.y = leftBrowY + this.facialMotion.left_brow_raise * 0.045;
     rightBrow.position.y = rightBrowY + this.facialMotion.right_brow_raise * 0.045;
-  }
-
-  private keepFingertipsInFrontOfTorso(): void {
-    if (this.fingertips.length === 0 || this.handGroups.length === 0) return;
-    this.root.updateMatrixWorld(true);
-    for (const hand of this.handGroups) {
-      const side = hand.name.startsWith("left") ? "left" : "right";
-      let forwardOffset = 0;
-      const checkPoints = [
-        hand,
-        ...this.fingertips.filter((tip) => tip.name.startsWith(side)),
-      ];
-      for (const point of checkPoints) {
-        const position = point.getWorldPosition(new THREE.Vector3());
-        if (position.y < 0.78 || position.y > 1.82) continue;
-        const radiusX = 0.4;
-        const radiusZ = 0.37;
-        const normalizedX = position.x / radiusX;
-        const insideSide = 1 - normalizedX * normalizedX;
-        if (insideSide <= 0) continue;
-        const frontSurface = radiusZ * Math.sqrt(insideSide);
-        forwardOffset = Math.max(forwardOffset, frontSurface + 0.04 - position.z);
-      }
-      if (forwardOffset <= 0 || !hand.parent) continue;
-      const parentRotation = hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-      hand.position.add(
-        new THREE.Vector3(0, 0, forwardOffset).applyQuaternion(parentRotation),
-      );
-      this.root.updateMatrixWorld(true);
-    }
   }
 }

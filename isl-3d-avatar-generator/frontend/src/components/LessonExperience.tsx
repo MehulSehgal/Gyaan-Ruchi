@@ -2,7 +2,7 @@ import { useState } from "react";
 import chaptersData from "../data/chapters.json";
 import LessonSigner from "./LessonSigner";
 
-const steps = ["Learn", "See it", "Watch it", "Sign it", "Check it"] as const;
+const steps = ["Learn", "See it", "Watch & Sign", "Check it"] as const;
 
 const chapters = chaptersData;
 
@@ -44,8 +44,8 @@ const microorganismQuestions = [
 
 export default function LessonExperience() {
   const [activeChapterId, setActiveChapterId] = useState("invisible-living-world");
-  const [activeStep, setActiveStep] = useState(3);
-  const [visitedSteps, setVisitedSteps] = useState<Set<number>>(() => new Set([3]));
+  const [activeStep, setActiveStep] = useState(2);
+  const [visitedSteps, setVisitedSteps] = useState<Set<number>>(() => new Set([2]));
   const [answers, setAnswers] = useState<(number | null)[]>([null, null, null]);
 
   function goToStep(index: number) {
@@ -69,8 +69,8 @@ export default function LessonExperience() {
 
   function selectChapter(chapterId: string) {
     setActiveChapterId(chapterId);
-    setActiveStep(3);
-    setVisitedSteps(new Set([3]));
+    setActiveStep(2);
+    setVisitedSteps(new Set([2]));
     setAnswers([null, null, null]);
   }
 
@@ -202,12 +202,11 @@ export default function LessonExperience() {
 
           {activeStep === 2 && (
           <section className="lesson-card" aria-labelledby="watch-heading">
-            <p className="lesson-kicker">03 · WATCH IT</p>
+            <p className="lesson-kicker">03 · WATCH &amp; SIGN</p>
             <h3 id="watch-heading">Watch the avatar explain {chapterTitle}</h3>
             <LessonSigner
-              key={`watch-${activeChapterId}`}
+              key={activeChapterId}
               lesson={activeChapter}
-              mode="watch"
             />
             <p className="lesson-source-note">
               <a href="https://ciet.ncert.gov.in/sign" rel="noreferrer" target="_blank">
@@ -218,20 +217,8 @@ export default function LessonExperience() {
           )}
 
           {activeStep === 3 && (
-          <section className="lesson-card" aria-labelledby="practice-heading">
-            <p className="lesson-kicker">04 · SIGN IT</p>
-            <h3 id="practice-heading">Explore the lesson with a signing avatar</h3>
-            <LessonSigner
-              key={`sign-${activeChapterId}`}
-              lesson={activeChapter}
-              mode="sign"
-            />
-          </section>
-          )}
-
-          {activeStep === 4 && (
           <section className="lesson-card" aria-labelledby="check-heading">
-            <p className="lesson-kicker">05 · CHECK IT</p>
+            <p className="lesson-kicker">04 · CHECK IT</p>
             <h3 id="check-heading">What do you remember?</h3>
             <p>Choose an answer to get an explanation. You can change your answer and try again.</p>
             <div className="quiz-list">

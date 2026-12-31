@@ -8,10 +8,9 @@ import AvatarViewer from "./AvatarViewer";
 
 interface LessonSignerProps {
   lesson: SigningLesson;
-  mode: "watch" | "sign";
 }
 
-export default function LessonSigner({ lesson, mode }: LessonSignerProps) {
+export default function LessonSigner({ lesson }: LessonSignerProps) {
   const playerRef = useRef<MotionPlayer | null>(null);
   const activeMotionRef = useRef<MotionClip | null>(null);
   const availableWordsRef = useRef<Set<string>>(new Set());
@@ -432,14 +431,12 @@ export default function LessonSigner({ lesson, mode }: LessonSignerProps) {
   }
 
   function replayCurrent() {
-    if (mode === "sign") {
-      if (activeMotionRef.current && playerRef.current) {
-        playerRef.current.setSpeed(lessonSpeedRef.current);
-        playerRef.current.setLoop(false);
-        playerRef.current.loadWithBlend(activeMotionRef.current, 0.15);
-        playerRef.current.play();
-        setActiveLabel(activePracticeWord ?? activeMotionRef.current.gloss);
-      }
+    if (activeMotionRef.current && !lessonModeRef.current && playerRef.current) {
+      playerRef.current.setSpeed(lessonSpeedRef.current);
+      playerRef.current.setLoop(false);
+      playerRef.current.loadWithBlend(activeMotionRef.current, 0.15);
+      playerRef.current.play();
+      setActiveLabel(activePracticeWord ?? activeMotionRef.current.gloss);
       return;
     }
     startLessonSequence(lessonSentenceIndex, lessonSentenceIndex);
@@ -535,177 +532,155 @@ export default function LessonSigner({ lesson, mode }: LessonSignerProps) {
   return (
     <section aria-label="ISL avatar lesson player" className="signer-workspace">
       <div className="signer-tools">
-        {mode === "watch" ? (
-          <section aria-label="Chapter lesson playback" className="lesson-playback">
-            <div className="lesson-playback-topline">
-              <span className="lesson-picture" role="img" aria-label={currentSentence.picture_label}>
-                {currentSentence.picture}
-              </span>
-              <div>
-                <p className="lesson-playback-kicker">
-                  CHAPTER {String(lesson.chapter_number).padStart(2, "0")} · SENTENCE {lessonSentenceIndex + 1} OF {lesson.sentences.length}
-                </p>
-                <h3>{lesson.title}</h3>
-              </div>
+        <section aria-label="Chapter lesson playback" className="lesson-playback">
+          <div className="lesson-playback-topline">
+            <span className="lesson-picture" role="img" aria-label={currentSentence.picture_label}>
+              {currentSentence.picture}
+            </span>
+            <div>
+              <p className="lesson-playback-kicker">
+                CHAPTER {String(lesson.chapter_number).padStart(2, "0")} · SENTENCE {lessonSentenceIndex + 1} OF {lesson.sentences.length}
+              </p>
+              <h3>{lesson.title}</h3>
             </div>
-            <p className="lesson-playback-caption">{currentSentence.caption}</p>
-            {signedWords.length > 0 && (
-              <div aria-label="Key words signed" className="lesson-word-list">
-                {signedWords.map((word, idx) => {
-                  const active =
-                    (lessonWordIndex !== null && currentSentence.sign_words[lessonWordIndex] === word) ||
-                    activePracticeWord === word ||
-                    spellWord === word;
-                  return (
-                    <button
-                      aria-current={active ? "step" : undefined}
-                      className={`lesson-word-chip available${active ? " active" : ""}`}
-                      key={`${word}-${idx}`}
-                      onClick={() => void playPracticeWord(word)}
-                      type="button"
-                    >
-                      {word}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            {spellWord && (
-              <div className="lesson-word-list" aria-label="Fingerspelling progress">
-                <span className="lesson-word-chip available active">{spellWord}</span>
-                {spellLetter && <span className="lesson-word-chip active">{spellLetter}</span>}
-              </div>
-            )}
-            <div className="lesson-playback-controls">
-              {chapterHasSigns && (
-                <button
-                  disabled={!lessonAssetsReady || lessonPlaybackStatus === "loading" || lessonPlaybackStatus === "playing"}
-                  onClick={() => {
-                    if (lessonPlaybackStatus === "paused") resume();
-                    else startLessonSequence(0, lesson.sentences.length - 1);
-                  }}
-                  type="button"
-                >
-                  {lessonPlaybackStatus === "paused" ? "Resume" : "Play"}
-                </button>
-              )}
-              {chapterHasSigns && (
-                <button
-                  className="secondary-button"
-                  disabled={lessonPlaybackStatus !== "playing"}
-                  onClick={pause}
-                  type="button"
-                >
-                  Pause
-                </button>
-              )}
-              {chapterHasSigns && (
-                <button className="secondary-button" disabled={!lessonAssetsReady} onClick={replayCurrent} type="button">
-                  Replay
-                </button>
-              )}
-              {lettersReady && (
-                <button
-                  className="secondary-button"
-                  disabled={!lessonAssetsReady || lessonPlaybackStatus === "loading"}
-                  onClick={startSignEveryWord}
-                  type="button"
-                >
-                  Sign every word
-                </button>
-              )}
+          </div>
+          <p className="lesson-playback-caption">{currentSentence.caption}</p>
+          {signedWords.length > 0 && (
+            <div aria-label="Key words signed" className="lesson-word-list">
+              {signedWords.map((word, idx) => {
+                const active =
+                  (lessonWordIndex !== null && currentSentence.sign_words[lessonWordIndex] === word) ||
+                  activePracticeWord === word ||
+                  spellWord === word;
+                return (
+                  <button
+                    aria-current={active ? "step" : undefined}
+                    className={`lesson-word-chip available${active ? " active" : ""}`}
+                    key={`${word}-${idx}`}
+                    onClick={() => void playPracticeWord(word)}
+                    type="button"
+                  >
+                    {word}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {spellWord && (
+            <div className="lesson-word-list" aria-label="Fingerspelling progress">
+              <span className="lesson-word-chip available active">{spellWord}</span>
+              {spellLetter && <span className="lesson-word-chip active">{spellLetter}</span>}
+            </div>
+          )}
+          <div className="lesson-playback-controls">
+            {chapterHasSigns && (
               <button
-                className="secondary-button"
-                disabled={lessonSentenceIndex === 0}
+                disabled={!lessonAssetsReady || lessonPlaybackStatus === "loading" || lessonPlaybackStatus === "playing"}
                 onClick={() => {
-                  const prev = lessonSentenceIndex - 1;
-                  if (chapterHasSigns) startLessonSequence(prev, prev);
-                  else {
-                    setLessonSentenceIndex(prev);
-                    setCaptionText(lesson.sentences[prev].caption);
-                  }
+                  if (lessonPlaybackStatus === "paused") resume();
+                  else startLessonSequence(0, lesson.sentences.length - 1);
                 }}
                 type="button"
               >
-                Previous
+                {lessonPlaybackStatus === "paused" ? "Resume" : "Play"}
               </button>
+            )}
+            {chapterHasSigns && (
               <button
                 className="secondary-button"
-                disabled={lessonSentenceIndex === lesson.sentences.length - 1}
-                onClick={() => {
-                  const next = lessonSentenceIndex + 1;
-                  if (chapterHasSigns) startLessonSequence(next, next);
-                  else {
-                    setLessonSentenceIndex(next);
-                    setCaptionText(lesson.sentences[next].caption);
-                  }
-                }}
+                disabled={lessonPlaybackStatus !== "playing"}
+                onClick={pause}
                 type="button"
               >
-                Next
+                Pause
               </button>
-            </div>
-            <label className="lesson-speed-control" htmlFor="watch-playback-speed">
-              <span>Speed <strong>{lessonSpeed.toFixed(1)}×</strong></span>
-              <input
-                id="watch-playback-speed"
-                max={1}
-                min={0.5}
-                onChange={(event) => changeSpeed(Number(event.currentTarget.value))}
-                step={0.1}
-                type="range"
-                value={lessonSpeed}
-              />
-            </label>
-            <p className="lesson-gloss-disclaimer">ISL expert review pending</p>
-          </section>
-        ) : (
-          <section aria-label="Word practice" className="lesson-playback">
-            <p className="lesson-playback-label">Word practice</p>
-            <div className="lesson-playback-controls">
-              {availablePracticeWords.map((word) => (
-                <button
-                  className={activePracticeWord === word ? "lesson-word-chip available active" : "secondary-button"}
-                  key={word}
-                  onClick={() => void playPracticeWord(word)}
-                  type="button"
-                >
-                  {word}
-                </button>
-              ))}
-            </div>
-            <div className="lesson-playback-controls">
-              <button
-                disabled={busy}
-                onClick={() => void playSampleSentence()}
-                type="button"
-              >
-                {busy ? "Loading…" : "Full sentence sample: hello how are you"}
-              </button>
+            )}
+            <button
+              className="secondary-button"
+              disabled={!lessonAssetsReady && !currentMotion}
+              onClick={replayCurrent}
+              type="button"
+            >
+              Replay
+            </button>
+            {lettersReady && (
               <button
                 className="secondary-button"
-                disabled={!currentMotion}
-                onClick={replayCurrent}
+                disabled={!lessonAssetsReady || lessonPlaybackStatus === "loading"}
+                onClick={startSignEveryWord}
                 type="button"
               >
-                Replay
+                Sign every word
               </button>
-            </div>
-            <label className="lesson-speed-control" htmlFor="sign-playback-speed">
-              <span>Speed <strong>{lessonSpeed.toFixed(1)}×</strong></span>
-              <input
-                id="sign-playback-speed"
-                max={1}
-                min={0.5}
-                onChange={(event) => changeSpeed(Number(event.currentTarget.value))}
-                step={0.1}
-                type="range"
-                value={lessonSpeed}
-              />
-            </label>
-            <p className="lesson-gloss-disclaimer">ISL expert review pending</p>
-          </section>
-        )}
+            )}
+            <button
+              className="secondary-button"
+              disabled={lessonSentenceIndex === 0}
+              onClick={() => {
+                const prev = lessonSentenceIndex - 1;
+                if (chapterHasSigns) startLessonSequence(prev, prev);
+                else {
+                  setLessonSentenceIndex(prev);
+                  setCaptionText(lesson.sentences[prev].caption);
+                }
+              }}
+              type="button"
+            >
+              Previous
+            </button>
+            <button
+              className="secondary-button"
+              disabled={lessonSentenceIndex === lesson.sentences.length - 1}
+              onClick={() => {
+                const next = lessonSentenceIndex + 1;
+                if (chapterHasSigns) startLessonSequence(next, next);
+                else {
+                  setLessonSentenceIndex(next);
+                  setCaptionText(lesson.sentences[next].caption);
+                }
+              }}
+              type="button"
+            >
+              Next
+            </button>
+          </div>
+          <label className="lesson-speed-control" htmlFor="lesson-playback-speed">
+            <span>Speed <strong>{lessonSpeed.toFixed(1)}×</strong></span>
+            <input
+              id="lesson-playback-speed"
+              max={1}
+              min={0.5}
+              onChange={(event) => changeSpeed(Number(event.currentTarget.value))}
+              step={0.1}
+              type="range"
+              value={lessonSpeed}
+            />
+          </label>
+          <p className="lesson-gloss-disclaimer">ISL expert review pending</p>
+        </section>
+
+        <section aria-label="Word practice" className="lesson-playback">
+          <p className="lesson-playback-label">Word practice</p>
+          <div className="lesson-playback-controls">
+            {availablePracticeWords.map((word) => (
+              <button
+                className={activePracticeWord === word ? "lesson-word-chip available active" : "secondary-button"}
+                key={word}
+                onClick={() => void playPracticeWord(word)}
+                type="button"
+              >
+                {word}
+              </button>
+            ))}
+          </div>
+          <button
+            disabled={busy}
+            onClick={() => void playSampleSentence()}
+            type="button"
+          >
+            {busy ? "Loading…" : "Full sentence sample: hello how are you"}
+          </button>
+        </section>
         {failedWordCard && (
           <div className="missing-sign-card" role="status">
             <strong>{failedWordCard}</strong>

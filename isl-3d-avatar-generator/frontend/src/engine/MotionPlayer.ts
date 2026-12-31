@@ -14,6 +14,7 @@ export class MotionPlayer {
   private blendFrom: Record<string, [number, number, number, number]> | null = null;
   private blendFaceFrom: MotionClip["frames"][number]["face"] = null;
   private blendDuration = 0;
+  private lastPose: Record<string, [number, number, number, number]> | null = null;
   private returningToRest = false;
   private restStartedAt = 0;
   private restDuration = 0.35;
@@ -36,10 +37,11 @@ export class MotionPlayer {
     if (!validateMotion(motion)) {
       throw new Error("Motion data is invalid or exceeds supported limits.");
     }
-    this.motion = motion;
+    this.motion = this.sanitizeMotion(motion);
     this.blendFrom = null;
     this.blendFaceFrom = null;
     this.blendDuration = 0;
+    this.lastPose = null;
     this.returningToRest = false;
     this.reset();
   }
@@ -58,13 +60,31 @@ export class MotionPlayer {
     if (duration === 0) {
       this.blendFaceFrom = null;
     }
-    this.motion = motion;
+    this.motion = this.sanitizeMotion(motion);
     this.status = "idle";
     this.timelineAtStart = 0;
     this.pausedAt = 0;
+    this.lastPose = currentPose;
     this.returningToRest = false;
     this.rig.setPose(currentPose);
     this.rig.setFace(this.blendFaceFrom);
+  }
+
+  private sanitizeMotion(motion: MotionClip): MotionClip {
+    const validFrames = motion.frames.filter((frame) => {
+      const entries = Object.values(frame.joints);
+      if (entries.length === 0) return false;
+      return entries.every(
+        (q) =>
+          Number.isFinite(q[0]) &&
+          Number.isFinite(q[1]) &&
+          Number.isFinite(q[2]) &&
+          Number.isFinite(q[3]) &&
+          q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3] > 0.25,
+      );
+    });
+    if (validFrames.length === 0) return motion;
+    return { ...motion, frames: validFrames };
   }
 
   play(now = performance.now()): void {
@@ -107,6 +127,7 @@ export class MotionPlayer {
     this.blendFrom = null;
     this.blendFaceFrom = null;
     this.blendDuration = 0;
+    this.lastPose = null;
     this.returningToRest = false;
     this.rig.resetPose();
   }
@@ -166,18 +187,25 @@ export class MotionPlayer {
     const frame = MotionInterpolator.sampleFrame(this.motion, time);
     const targetPose = { ...this.rig.getNeutralPose(), ...frame.joints };
     if (this.blendFrom && this.blendDuration > 0) {
-      const amount = Math.min(time / this.blendDuration, 1);
-      this.rig.setPose(MotionInterpolator.blendPoses(this.blendFrom, targetPose, amount));
+      const linear = Math.min(time / this.blendDuration, 1);
+      const amount = linear * linear * (3 - 2 * linear);
+      const blended = MotionInterpolator.blendPoses(this.blendFrom, targetPose, amount);
+      this.rig.setPose(blended);
+      this.lastPose = blended;
       this.rig.setFace(
         MotionInterpolator.blendFace(this.blendFaceFrom, frame.face, amount),
       );
-      if (amount >= 1) {
+      if (linear >= 1) {
         this.blendFrom = null;
         this.blendFaceFrom = null;
         this.blendDuration = 0;
       }
     } else {
-      this.rig.setPose(frame.joints);
+      const smoothed = this.lastPose
+        ? MotionInterpolator.blendPoses(this.lastPose, targetPose, 0.55)
+        : targetPose;
+      this.rig.setPose(smoothed);
+      this.lastPose = smoothed;
       this.rig.setFace(frame.face);
     }
   }

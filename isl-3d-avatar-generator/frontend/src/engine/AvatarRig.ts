@@ -6,12 +6,12 @@ type Side = "left" | "right";
 type Finger = "Thumb" | "Index" | "Middle" | "Ring" | "Little";
 
 const skinMaterial = new THREE.MeshStandardMaterial({
-  color: "#d18a69",
-  roughness: 0.72,
+  color: "#e0a382",
+  roughness: 0.68,
 });
 const shirtMaterial = new THREE.MeshStandardMaterial({
-  color: "#347b8f",
-  roughness: 0.75,
+  color: "#1e293b",
+  roughness: 0.82,
 });
 const trouserMaterial = new THREE.MeshStandardMaterial({
   color: "#33415e",
@@ -30,8 +30,8 @@ const eyeMaterial = new THREE.MeshStandardMaterial({
   roughness: 0.4,
 });
 const shirtDetailMaterial = new THREE.MeshStandardMaterial({
-  color: "#62a1a4",
-  roughness: 0.72,
+  color: "#1e293b",
+  roughness: 0.82,
 });
 const mouthMaterial = new THREE.MeshStandardMaterial({
   color: "#70483e",
@@ -145,6 +145,8 @@ function makeArm(root: THREE.Group, side: Side, joints: Map<string, THREE.Object
   const shoulder = new THREE.Group();
   shoulder.name = `${side}Shoulder`;
   shoulder.position.set(sign * 0.39, 1.57, 0);
+  shoulder.rotation.z = sign * 0.08;
+  shoulder.rotation.x = -0.06;
   root.add(shoulder);
   joints.set(shoulder.name, shoulder);
   sphere(shoulder, `${side}ShoulderJoint`, [0, 0, 0], [0.12, 0.12, 0.12], skinMaterial);
@@ -153,6 +155,7 @@ function makeArm(root: THREE.Group, side: Side, joints: Map<string, THREE.Object
   const elbow = new THREE.Group();
   elbow.name = `${side}Elbow`;
   elbow.position.y = -0.48;
+  elbow.rotation.x = -0.22;
   shoulder.add(elbow);
   joints.set(elbow.name, elbow);
   sphere(elbow, `${side}ElbowJoint`, [0, 0, 0], [0.075, 0.075, 0.075], skinMaterial);
@@ -337,9 +340,46 @@ export class AvatarRig {
     for (const [name, values] of Object.entries(pose)) {
       const joint = this.joints.get(name);
       if (!joint) continue;
-      joint.quaternion.set(values[0], values[1], values[2], values[3]).normalize();
+      if (
+        !Number.isFinite(values[0]) ||
+        !Number.isFinite(values[1]) ||
+        !Number.isFinite(values[2]) ||
+        !Number.isFinite(values[3])
+      ) {
+        continue;
+      }
+      const q = new THREE.Quaternion(values[0], values[1], values[2], values[3]);
+      if (q.lengthSq() < 1e-6) continue;
+      q.normalize();
+      this.clampJointAngle(name, q);
+      joint.quaternion.copy(q);
     }
     this.keepFingertipsInFrontOfTorso();
+  }
+
+  private clampJointAngle(name: string, q: THREE.Quaternion): void {
+    const euler = new THREE.Euler().setFromQuaternion(q, "XYZ");
+    if (name === "neck" || name === "head") {
+      euler.x = THREE.MathUtils.clamp(euler.x, -0.65, 0.65);
+      euler.y = THREE.MathUtils.clamp(euler.y, -0.85, 0.85);
+      euler.z = THREE.MathUtils.clamp(euler.z, -0.45, 0.45);
+    } else if (name.endsWith("Elbow")) {
+      // Prevent hyperextension backwards past straight arm
+      euler.x = THREE.MathUtils.clamp(euler.x, -2.55, 0.15);
+      euler.y = THREE.MathUtils.clamp(euler.y, -1.6, 1.6);
+      euler.z = THREE.MathUtils.clamp(euler.z, -1.2, 1.2);
+    } else if (name.endsWith("Wrist")) {
+      euler.x = THREE.MathUtils.clamp(euler.x, -1.45, 1.45);
+      euler.y = THREE.MathUtils.clamp(euler.y, -1.2, 1.2);
+      euler.z = THREE.MathUtils.clamp(euler.z, -1.2, 1.2);
+    } else if (name.endsWith("Shoulder")) {
+      euler.x = THREE.MathUtils.clamp(euler.x, -2.9, 1.4);
+      euler.y = THREE.MathUtils.clamp(euler.y, -2.0, 2.0);
+      euler.z = THREE.MathUtils.clamp(euler.z, -2.4, 2.4);
+    } else {
+      return;
+    }
+    q.setFromEuler(euler).normalize();
   }
 
   getPose(): Record<string, QuaternionTuple> {

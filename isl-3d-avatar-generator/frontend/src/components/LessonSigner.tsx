@@ -603,6 +603,28 @@ export default function LessonSigner({ lesson }: LessonSignerProps) {
             >
               Replay
             </button>
+            <button
+              className="secondary-button"
+              disabled={!lessonAssetsReady || (!activePracticeWord && lessonWordIndex === null && signedWords.length === 0)}
+              onClick={() => {
+                const word =
+                  activePracticeWord ??
+                  (lessonWordIndex !== null
+                    ? currentSentence.sign_words[lessonWordIndex]
+                    : signedWords[0]);
+                if (word) void playPracticeWord(word);
+              }}
+              type="button"
+            >
+              Repeat word
+            </button>
+            <button
+              className={lessonSpeed === 0.5 ? "lesson-word-chip available active" : "secondary-button"}
+              onClick={() => changeSpeed(lessonSpeed === 0.5 ? 1 : 0.5)}
+              type="button"
+            >
+              0.5× speed
+            </button>
             {lettersReady && (
               <button
                 className="secondary-button"

@@ -14,6 +14,7 @@ interface ViewerRuntime {
   scene: THREE.Scene;
   rig: AvatarRig;
   player: MotionPlayer;
+  resetView: () => void;
 }
 
 export default function AvatarViewer({ onReady, onPlaybackStatus }: AvatarViewerProps) {
@@ -44,8 +45,8 @@ export default function AvatarViewer({ onReady, onPlaybackStatus }: AvatarViewer
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#eaf3ee");
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    camera.position.set(0, 1.48, 3.6);
-    camera.lookAt(0, 1.42, 0);
+    camera.position.set(0, 1.44, 3.85);
+    camera.lookAt(0, 1.4, 0);
     scene.add(new THREE.HemisphereLight("#e9f4ff", "#9ca8ba", 2.1));
     const keyLight = new THREE.DirectionalLight("#fff2d8", 3.2);
     keyLight.position.set(-3, 5, 4);
@@ -66,23 +67,30 @@ export default function AvatarViewer({ onReady, onPlaybackStatus }: AvatarViewer
     scene.add(floor);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.42, 0);
+    controls.target.set(0, 1.4, 0);
     controls.enableDamping = true;
     controls.minDistance = 2.4;
     controls.maxDistance = 8;
     controls.maxPolarAngle = Math.PI * 0.48;
 
+    const resetView = () => {
+      const z = camera.aspect < 0.8 ? 4.8 : 3.85;
+      camera.position.set(0, 1.44, z);
+      controls.target.set(0, 1.4, 0);
+      controls.update();
+    };
+
     const initialRig = AvatarRig.createProcedural();
     const initialPlayer = new MotionPlayer(initialRig);
     scene.add(initialRig.root);
-    runtimeRef.current = { scene, rig: initialRig, player: initialPlayer };
+    runtimeRef.current = { scene, rig: initialRig, player: initialPlayer, resetView };
     onReadyRef.current(initialRig, initialPlayer);
 
     const resize = () => {
       const width = Math.max(host.clientWidth, 1);
       const height = Math.max(host.clientHeight, 1);
       camera.aspect = width / height;
-      camera.position.z = camera.aspect < 0.8 ? 4.5 : 3.6;
+      camera.position.z = camera.aspect < 0.8 ? 4.8 : 3.85;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
     };
@@ -121,6 +129,16 @@ export default function AvatarViewer({ onReady, onPlaybackStatus }: AvatarViewer
 
   return (
     <section aria-label="3D avatar viewer" className="viewer-panel">
+      <div className="viewer-toolbar">
+        <span className="avatar-name">Waist-up view</span>
+        <button
+          className="secondary-button"
+          onClick={() => runtimeRef.current?.resetView()}
+          type="button"
+        >
+          Front view
+        </button>
+      </div>
       <div className="avatar-canvas-host" ref={hostRef} />
       {error && <p className="error-message" role="alert">{error}</p>}
     </section>

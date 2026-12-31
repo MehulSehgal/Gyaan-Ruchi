@@ -3,7 +3,6 @@ import type { AvatarRig } from "../engine/AvatarRig";
 import { MotionPlayer } from "../engine/MotionPlayer";
 import { validateMotion } from "../engine/validation";
 import type { MotionClip, PlaybackStatus, SigningLesson } from "../engine/types";
-import { generateMotion } from "../services/api";
 import AvatarViewer from "./AvatarViewer";
 
 interface LessonSignerProps {
@@ -39,7 +38,6 @@ export default function LessonSigner({ lesson }: LessonSignerProps) {
   const [availablePracticeWords, setAvailablePracticeWords] = useState<string[]>([]);
   const [activePracticeWord, setActivePracticeWord] = useState<string | null>(null);
   const [activeLabel, setActiveLabel] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [lessonSentenceIndex, setLessonSentenceIndex] = useState(0);
   const [lessonWordIndex, setLessonWordIndex] = useState<number | null>(null);
   const [lessonPlaybackStatus, setLessonPlaybackStatus] = useState<
@@ -361,38 +359,6 @@ export default function LessonSigner({ lesson }: LessonSignerProps) {
     }
   }
 
-  async function playSampleSentence() {
-    if (busy) return;
-    stopLessonSequence();
-    setFailedWordCard(null);
-    setBusy(true);
-    try {
-      const result = await generateMotion("hello how are you");
-      if (
-        (result.status === "generated" || result.status === "research-demo") &&
-        result.motion &&
-        validateMotion(result.motion)
-      ) {
-        activeMotionRef.current = result.motion;
-        setCurrentMotion(result.motion);
-        setCaptionText("hello how are you");
-        setActiveLabel("HELLO YOU HOW");
-        if (playerRef.current) {
-          playerRef.current.setSpeed(lessonSpeedRef.current);
-          playerRef.current.setLoop(false);
-          playerRef.current.loadWithBlend(result.motion, 0.2);
-          playerRef.current.play();
-        }
-      } else {
-        setFailedWordCard("hello how are you");
-      }
-    } catch {
-      setFailedWordCard("hello how are you");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function pause() {
     if (lessonModeRef.current && lessonActiveRef.current) {
       setLessonStatus("paused");
@@ -695,13 +661,6 @@ export default function LessonSigner({ lesson }: LessonSignerProps) {
               </button>
             ))}
           </div>
-          <button
-            disabled={busy}
-            onClick={() => void playSampleSentence()}
-            type="button"
-          >
-            {busy ? "Loading…" : "Full sentence sample: hello how are you"}
-          </button>
         </section>
         {failedWordCard && (
           <div className="missing-sign-card" role="status">

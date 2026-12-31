@@ -40,5 +40,6 @@ Open `http://127.0.0.1:8000`.
 ## Dataset credits
 
 - **Bundled word motions** (`AIR`, `BACTERIA`, `BREAD`, `HELP`, `LIVE`, `MICROSCOPE`, `MILK`, `SEE`, `SOIL`, `WATER`): [Indian Sign Language Dictionary (data.gov.in, re-encoded)](https://huggingface.co/datasets/silentone0725/Indian_Sign_Language_Data.gov_Rencoded) — MIT License. Retargeted locally using MediaPipe Holistic (`tools/build_word_motions.py`).
+- **Bundled ISL A–Z fingerspelling** (`frontend/public/lesson-motions/letters/`): [kirandevraj/ISL-Fingerspelling](https://huggingface.co/datasets/kirandevraj/ISL-Fingerspelling) — CC BY-NC 4.0. Retargeted locally via MediaPipe Holistic; labeled "Fingerspelled words, unverified".
 - **INCLUDE** (AI4Bharat / IIT Madras, Sridhar et al., ACM MM 2020): [zenodo.org/records/4010759](https://zenodo.org/records/4010759) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Sample preview** (`hello how are you`): ISLVT v1 (Prachi Waghmare and Ashwini Deshpande, Mendeley Data, 2024) — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

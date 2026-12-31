@@ -51,6 +51,14 @@ export default function LessonSigner({
   const [isLessonMode, setIsLessonMode] = useState(false);
   const [lessonAssetsReady, setLessonAssetsReady] = useState(false);
   const availableWordsRef = useRef<Set<string>>(new Set());
+  const availableLettersRef = useRef<Set<string>>(new Set());
+  const letterMotionCacheRef = useRef(new Map<string, MotionClip | null>());
+  const spellQueueRef = useRef<Array<{ word: string; letter: string | null; isWordSign: boolean }>>([]);
+  const spellIndexRef = useRef(0);
+  const spellActiveRef = useRef(false);
+  const [lettersReady, setLettersReady] = useState(false);
+  const [spellWord, setSpellWord] = useState<string | null>(null);
+  const [spellLetter, setSpellLetter] = useState<string | null>(null);
   const [availablePracticeWords, setAvailablePracticeWords] = useState<string[]>([]);
   const [activePracticeWord, setActivePracticeWord] = useState<string | null>(null);
   const [failedWordCard, setFailedWordCard] = useState<string | null>(null);
@@ -109,7 +117,12 @@ export default function LessonSigner({
         lessonActiveRef.current &&
         lessonStatusRef.current === "playing"
       ) {
-        advanceLessonWord(sequence);
+        if (spellActiveRef.current) {
+          spellIndexRef.current += 1;
+          void runSpellStep(sequence);
+        } else {
+          advanceLessonWord(sequence);
+        }
       }
     }, delay);
   }
@@ -283,9 +296,114 @@ export default function LessonSigner({
     loadLessonSentence(startSentence, sequence);
   }
 
+  async function fetchLetterMotion(letter: string): Promise<MotionClip | null> {
+    if (letterMotionCacheRef.current.has(letter)) {
+      return letterMotionCacheRef.current.get(letter) ?? null;
+    }
+    if (!availableLettersRef.current.has(letter)) {
+      letterMotionCacheRef.current.set(letter, null);
+      return null;
+    }
+    try {
+      const response = await fetch(`/lesson-motions/letters/${encodeURIComponent(letter)}.json`);
+      if (!response.ok) throw new Error();
+      const motion: unknown = await response.json();
+      if (!validateMotion(motion) || motion.gloss.toUpperCase() !== letter) throw new Error();
+      letterMotionCacheRef.current.set(letter, motion);
+      return motion;
+    } catch {
+      letterMotionCacheRef.current.set(letter, null);
+      return null;
+    }
+  }
+
+  async function runSpellStep(sequence: number) {
+    if (sequence !== lessonSequenceRef.current || !spellActiveRef.current) return;
+    const item = spellQueueRef.current[spellIndexRef.current];
+    if (!item) {
+      spellActiveRef.current = false;
+      setSpellWord(null);
+      setSpellLetter(null);
+      setLessonStatus("ended");
+      playerRef.current?.returnToRest(0.35);
+      setLessonPlaybackMessage("Finished signing every word. Replay or choose another sentence.");
+      return;
+    }
+    setSpellWord(item.word);
+    setSpellLetter(item.letter);
+    setCaptionText(lesson.sentences[lessonSentenceIndexRef.current].caption);
+    if (item.letter !== null && !/[A-Z]/.test(item.letter)) {
+      playerRef.current?.clear();
+      setLessonPlaybackMessage(`Showing "${item.letter}" as text.`);
+      scheduleMissingWordAdvance(700 / lessonSpeedRef.current, sequence);
+      return;
+    }
+    const motion = item.isWordSign
+      ? await fetchWordMotion(item.word)
+      : item.letter
+        ? await fetchLetterMotion(item.letter)
+        : null;
+    if (sequence !== lessonSequenceRef.current || !spellActiveRef.current) return;
+    if (!motion || !playerRef.current) {
+      playerRef.current?.clear();
+      scheduleMissingWordAdvance(700 / lessonSpeedRef.current, sequence);
+      return;
+    }
+    activeMotionRef.current = motion;
+    setCurrentMotion(motion);
+    playerRef.current.setSpeed(lessonSpeedRef.current);
+    playerRef.current.setLoop(false);
+    playerRef.current.loadWithBlend(motion, item.isWordSign ? 0.25 : 0.12);
+    playerRef.current.play();
+    setLessonPlaybackMessage(
+      item.isWordSign
+        ? `${item.word}: real word sign (unverified).`
+        : `${item.word} — letter ${item.letter} (Fingerspelled words, unverified).`,
+    );
+  }
+
+  function startSignEveryWord() {
+    if (!lettersReady || !lessonAssetsReady) return;
+    const sentence = lesson.sentences[lessonSentenceIndexRef.current];
+    if (!sentence) return;
+    const tokens = sentence.caption
+      .toUpperCase()
+      .replace(/[^A-Z0-9\s-]/g, "")
+      .split(/\s+/)
+      .filter(Boolean);
+    const queue: Array<{ word: string; letter: string | null; isWordSign: boolean }> = [];
+    for (const token of tokens) {
+      const singular = token.endsWith("S") && availableWordsRef.current.has(token.slice(0, -1))
+        ? token.slice(0, -1)
+        : token;
+      if (availableWordsRef.current.has(singular)) {
+        queue.push({ word: singular, letter: null, isWordSign: true });
+      } else {
+        for (const ch of token) {
+          queue.push({ word: token, letter: ch, isWordSign: false });
+        }
+      }
+    }
+    stopLessonSequence();
+    const sequence = lessonSequenceRef.current + 1;
+    lessonSequenceRef.current = sequence;
+    spellQueueRef.current = queue;
+    spellIndexRef.current = 0;
+    spellActiveRef.current = true;
+    lessonActiveRef.current = true;
+    lessonWordHasMotionRef.current = true;
+    setLessonMode(true);
+    setLessonStatus("playing");
+    setMessage("Fingerspelled words, unverified");
+    void runSpellStep(sequence);
+  }
+
   function stopLessonSequence() {
     lessonSequenceRef.current += 1;
     lessonActiveRef.current = false;
+    spellActiveRef.current = false;
+    setSpellWord(null);
+    setSpellLetter(null);
     clearMissingWordTimer();
     lessonWordIndexRef.current = null;
     lessonWordHasMotionRef.current = null;
@@ -322,6 +440,24 @@ export default function LessonSigner({
           setLessonAssetError("");
           setLessonAssetsReady(true);
         }
+        try {
+          const lr = await fetch("/lesson-motions/letters/manifest.json");
+          if (lr.ok) {
+            const lm: unknown = await lr.json();
+            if (
+              typeof lm === "object" &&
+              lm !== null &&
+              "letters" in lm &&
+              Array.isArray(lm.letters) &&
+              lm.letters.length === 26
+            ) {
+              availableLettersRef.current = new Set(lm.letters as string[]);
+              if (!cancelled) setLettersReady(true);
+            }
+          }
+        } catch {
+          if (!cancelled) setLettersReady(false);
+        }
       } catch (error) {
         if (!cancelled) {
           const message =
@@ -350,6 +486,15 @@ export default function LessonSigner({
   const onPlaybackStatus = useCallback((status: PlaybackStatus) => {
     setPlaybackStatus(status);
     if (
+      status === "ended" &&
+      lessonModeRef.current &&
+      lessonActiveRef.current &&
+      lessonStatusRef.current === "playing" &&
+      spellActiveRef.current
+    ) {
+      spellIndexRef.current += 1;
+      void runSpellStep(lessonSequenceRef.current);
+    } else if (
       status === "ended" &&
       lessonModeRef.current &&
       lessonActiveRef.current &&
@@ -617,6 +762,15 @@ export default function LessonSigner({
                       {lessonPlaybackStatus === "paused" ? "Resume" : "Play lesson"}
                     </button>
                   )}
+                  {lettersReady && (
+                    <button
+                      disabled={!lessonAssetsReady || lessonPlaybackStatus === "loading"}
+                      onClick={startSignEveryWord}
+                      type="button"
+                    >
+                      Sign every word
+                    </button>
+                  )}
                   {chapterHasSigns && (
                     <button
                       className="secondary-button"
@@ -709,6 +863,15 @@ export default function LessonSigner({
               value={lessonSpeed}
             />
           </label>
+          {spellWord && (
+            <div className="lesson-word-list" aria-label="Fingerspelling progress">
+              <span className="lesson-word-chip available active">{spellWord}</span>
+              {spellLetter && (
+                <span className="lesson-word-chip active">{spellLetter}</span>
+              )}
+              <small>Fingerspelled words, unverified</small>
+            </div>
+          )}
           {failedWordCard && (
             <div className="missing-sign-card" role="status">
               <strong>{failedWordCard}</strong>
@@ -734,6 +897,10 @@ export default function LessonSigner({
               target="_blank"
             >
               Indian Sign Language Dictionary (data.gov.in, MIT)
+            </a>
+            {" · "}
+            <a href="https://huggingface.co/datasets/kirandevraj/ISL-Fingerspelling" rel="noreferrer" target="_blank">
+              ISL-Fingerspelling (CC BY-NC 4.0)
             </a>
             {" · "}
             <a href="https://zenodo.org/records/4010759" rel="noreferrer" target="_blank">

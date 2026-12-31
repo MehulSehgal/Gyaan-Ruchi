@@ -1,0 +1,5 @@
+{
+  "installCommand": "npm --prefix isl-3d-avatar-generator/frontend install --include=dev",
+  "buildCommand": "npm --prefix isl-3d-avatar-generator/frontend run build",
+  "outputDirectory": "isl-3d-avatar-generator/frontend/dist"
+}

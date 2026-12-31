@@ -223,8 +223,9 @@ function makeArm(root: THREE.Group, side: Side, joints: Map<string, THREE.Object
   const shoulder = new THREE.Group();
   shoulder.name = `${side}Shoulder`;
   shoulder.position.set(sign * SHOULDER_OFFSET_X, 1.56, 0);
-  shoulder.rotation.z = sign * 0.08;
-  shoulder.rotation.x = -0.06;
+  // Idle: arms hang relaxed beside torso, just clear of hips
+  shoulder.rotation.z = sign * 0.05;
+  shoulder.rotation.x = 0;
   root.add(shoulder);
   joints.set(shoulder.name, shoulder);
 
@@ -239,7 +240,8 @@ function makeArm(root: THREE.Group, side: Side, joints: Map<string, THREE.Object
   const elbow = new THREE.Group();
   elbow.name = `${side}Elbow`;
   elbow.position.y = -UPPER_ARM_LENGTH;
-  elbow.rotation.x = -0.22;
+  // Idle: natural ~12 deg bend (10-15 deg range)
+  elbow.rotation.x = -0.21;
   shoulder.add(elbow);
   joints.set(elbow.name, elbow);
   sphere(elbow, `${side}ElbowJoint`, [0, 0, 0], [0.064, 0.064, 0.064], skinMaterial);
@@ -483,12 +485,21 @@ export class AvatarRig {
     const dir = toWrist.lengthSq() > 1e-6
       ? toWrist.normalize()
       : new THREE.Vector3(0, -1, 0.2).normalize();
-    const clampedWrist = shoulderPos.clone().addScaledVector(dir, d);
 
-    // Law of cosines for exact two-bone IK elbow position
+    // Law of cosines for exact two-bone IK elbow position (0-145 deg flexion)
+    const minDistFor145 = Math.sqrt(
+      UPPER_ARM_LENGTH * UPPER_ARM_LENGTH +
+        FOREARM_LENGTH * FOREARM_LENGTH -
+        2 * UPPER_ARM_LENGTH * FOREARM_LENGTH * Math.cos((35 * Math.PI) / 180),
+    );
+    const dClamped = THREE.MathUtils.clamp(d, Math.max(minReach, minDistFor145), maxReach);
+    const wristFixed = shoulderPos.clone().addScaledVector(dir, dClamped);
+
     const cosAngle = THREE.MathUtils.clamp(
-      (UPPER_ARM_LENGTH * UPPER_ARM_LENGTH + d * d - FOREARM_LENGTH * FOREARM_LENGTH) /
-        (2 * UPPER_ARM_LENGTH * d),
+      (UPPER_ARM_LENGTH * UPPER_ARM_LENGTH +
+        dClamped * dClamped -
+        FOREARM_LENGTH * FOREARM_LENGTH) /
+        (2 * UPPER_ARM_LENGTH * dClamped),
       -1,
       1,
     );
@@ -496,20 +507,23 @@ export class AvatarRig {
     const h = Math.sqrt(Math.max(0, UPPER_ARM_LENGTH * UPPER_ARM_LENGTH - a * a));
     const midPoint = shoulderPos.clone().addScaledVector(dir, a);
 
-    // Pole vector: elbows relaxed and bent, close to body, down and slightly out
-    const pole = new THREE.Vector3(sign * 0.62, -0.76, 0.16).normalize();
+    // Pole target: below, slightly outside, and behind each shoulder
+    const pole = new THREE.Vector3(sign * 0.35, -0.88, -0.32).normalize();
     let bendDir = pole.clone().addScaledVector(dir, -pole.dot(dir));
     if (bendDir.lengthSq() < 1e-4) {
-      bendDir = new THREE.Vector3(sign, 0, 0.25).normalize();
+      bendDir = new THREE.Vector3(sign * 0.6, -0.6, -0.4).normalize();
     } else {
       bendDir.normalize();
     }
 
     const elbowPos = midPoint.clone().addScaledVector(bendDir, h);
-    // Force elbows strictly in front of or beside torso (camera is at +Z)
-    const minElbowZ = 0.05;
     const prevElbow = this.lastElbowPos[side];
-    if (elbowPos.z < minElbowZ || (elbowPos.y >= 0.85 && elbowPos.y <= 1.8 && (elbowPos.x / TORSO_CLEAR_RX) ** 2 + (elbowPos.z / TORSO_CLEAR_RZ) ** 2 < 1)) {
+    const rx = 0.39;
+    const rz = 0.36;
+    const inTorso = (p: THREE.Vector3) =>
+      p.y >= 0.85 && p.y <= 1.78 && (p.x / rx) ** 2 + (p.z / rz) ** 2 < 1.0;
+
+    if (inTorso(elbowPos)) {
       const swivelAxis = dir.clone();
       let bestElbow = elbowPos.clone();
       let bestScore = -Infinity;
@@ -517,10 +531,11 @@ export class AvatarRig {
         const angle = (i / 36) * Math.PI * 2;
         const candDir = bendDir.clone().applyAxisAngle(swivelAxis, angle);
         const cand = midPoint.clone().addScaledVector(candDir, h);
-        const torsoClear = (cand.x / TORSO_CLEAR_RX) ** 2 + (cand.z / TORSO_CLEAR_RZ) ** 2;
-        if (torsoClear >= 1.0 && cand.z >= minElbowZ) {
+        if (!inTorso(cand)) {
           const continuity = prevElbow ? -cand.distanceTo(prevElbow) * 1.4 : 0;
-          const score = cand.x * sign * 0.9 - cand.y * 0.45 + cand.z * 0.55 + continuity;
+          // Prefer down (-y), close outside shoulder, slightly behind/neutral (avoid flaring)
+          const flarePenalty = Math.max(0, Math.abs(cand.x) - 0.56) * 2.5;
+          const score = -cand.y * 0.9 - flarePenalty - Math.abs(cand.z + 0.08) * 0.7 + continuity;
           if (score > bestScore) {
             bestScore = score;
             bestElbow = cand;
@@ -528,29 +543,32 @@ export class AvatarRig {
         }
       }
       elbowPos.copy(bestElbow);
-      if (elbowPos.z < minElbowZ) {
-        elbowPos.z = minElbowZ;
-      }
     }
     this.lastElbowPos[side] = elbowPos.clone();
 
-    // Apply exact unit-vector rotations (constant bone lengths, zero scaling)
+    // Apply exact unit-vector rotations (constant bone lengths, never stretches or detaches)
     const down = new THREE.Vector3(0, -1, 0);
     const upperDir = elbowPos.clone().sub(shoulderPos).normalize();
-    const foreDir = clampedWrist.clone().sub(elbowPos).normalize();
+    const foreDir = wristFixed.clone().sub(elbowPos).normalize();
     const shoulderWorldQ = new THREE.Quaternion().setFromUnitVectors(down, upperDir);
     const foreWorldQ = new THREE.Quaternion().setFromUnitVectors(down, foreDir);
     const elbowLocalQ = shoulderWorldQ.clone().invert().multiply(foreWorldQ).normalize();
 
     shoulder.quaternion.copy(shoulderWorldQ);
     elbow.quaternion.copy(elbowLocalQ);
-    // Keep wrist naturally aligned with forearm (no sharp twisting)
+
+    // Put forearm rotation (palm up/down) on the forearm, clamp wrist to +/-70° flex, +/-30° side
     const wrist = this.joints.get(`${side}Wrist`);
     if (wrist && pose[`${side}Wrist`]) {
       const rw = pose[`${side}Wrist`];
       const qW = new THREE.Quaternion(rw[0], rw[1], rw[2], rw[3]).normalize();
-      this.clampJointAngle(`${side}Wrist`, qW);
-      wrist.quaternion.copy(qW);
+      const we = new THREE.Euler().setFromQuaternion(qW, "XYZ");
+      const forearmTwist = THREE.MathUtils.clamp(we.y, -1.45, 1.45);
+      elbow.rotateY(forearmTwist);
+      we.y = 0;
+      we.x = THREE.MathUtils.clamp(we.x, -1.22, 1.22); // ±70° flexion/extension
+      we.z = THREE.MathUtils.clamp(we.z, -0.52, 0.52); // ±30° side bend
+      wrist.quaternion.setFromEuler(we).normalize();
     }
   }
 
@@ -561,15 +579,15 @@ export class AvatarRig {
       euler.y = THREE.MathUtils.clamp(euler.y, -0.85, 0.85);
       euler.z = THREE.MathUtils.clamp(euler.z, -0.45, 0.45);
     } else if (name.endsWith("Elbow")) {
-      // Stop elbow flipping / hyperextension backwards
-      euler.x = THREE.MathUtils.clamp(euler.x, -2.4, 0.08);
-      euler.y = THREE.MathUtils.clamp(euler.y, -1.35, 1.35);
-      euler.z = THREE.MathUtils.clamp(euler.z, -0.45, 0.45);
+      // Elbow bends only one way (0 to 145 deg), never hyperextends
+      euler.x = THREE.MathUtils.clamp(euler.x, -2.53, 0);
+      euler.y = THREE.MathUtils.clamp(euler.y, -1.45, 1.45);
+      euler.z = THREE.MathUtils.clamp(euler.z, -0.35, 0.35);
     } else if (name.endsWith("Wrist")) {
-      // Keep wrists aligned with forearm unless sign needs a bend
-      euler.x = THREE.MathUtils.clamp(euler.x, -0.9, 0.9);
-      euler.y = THREE.MathUtils.clamp(euler.y, -0.7, 0.7);
-      euler.z = THREE.MathUtils.clamp(euler.z, -0.65, 0.65);
+      // Wrist: +/-70° flexion/extension, +/-30° side bend (twist stays on forearm)
+      euler.x = THREE.MathUtils.clamp(euler.x, -1.22, 1.22);
+      euler.y = 0;
+      euler.z = THREE.MathUtils.clamp(euler.z, -0.52, 0.52);
     } else if (name.endsWith("Shoulder")) {
       euler.x = THREE.MathUtils.clamp(euler.x, -2.9, 1.4);
       euler.y = THREE.MathUtils.clamp(euler.y, -2.0, 2.0);

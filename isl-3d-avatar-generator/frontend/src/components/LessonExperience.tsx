@@ -1,7 +1,6 @@
 import { useState } from "react";
 import chaptersData from "../data/chapters.json";
 import LessonSigner from "./LessonSigner";
-import LocalReferenceVideo from "./LocalReferenceVideo";
 
 const steps = ["Learn", "See it", "Watch it", "Sign it", "Check it"] as const;
 
@@ -207,15 +206,18 @@ export default function LessonExperience() {
           {activeStep === 2 && (
           <section className="lesson-card" aria-labelledby="watch-heading">
             <p className="lesson-kicker">03 · WATCH IT</p>
-            <h3 id="watch-heading">Watch a signer explain {chapterTitle}</h3>
-            <p>
-              No signer-reviewed ISL clip is bundled for {chapterTitle} yet. If you have permission
-              to use a suitable clip, open it from this device below.
-            </p>
-            <LocalReferenceVideo />
+            <h3 id="watch-heading">Watch the avatar explain {chapterTitle}</h3>
+            <LessonSigner
+              key={`watch-${activeChapterId}`}
+              lesson={activeChapter}
+              initialText={signerText}
+              sampleMotionEnabled
+            />
             <p className="lesson-source-note">
-              A local clip stays in this browser. Uploading a clip here does not verify its ISL,
-              create captions, or translate the lesson.
+              Avatar prototype, not a human signer. ISL review pending.{" "}
+              <a href="https://ciet.ncert.gov.in/sign" rel="noreferrer" target="_blank">
+                Look up signs in ISL (NCERT)
+              </a>
             </p>
           </section>
           )}

@@ -154,7 +154,9 @@ export default function LessonSigner({
         <div className="signer-tools-heading">
           <span aria-hidden="true" className="signer-tools-icon">✳</span>
           <div>
-            <label htmlFor="signer-text">What should the avatar sign?</label>
+            <label htmlFor="signer-text">
+              {sampleMotionEnabled ? "What should the avatar sign?" : "English chapter summary"}
+            </label>
             <p>
               {sampleMotionEnabled
                 ? "Try a phrase or preview this prototype's research sample."
@@ -165,17 +167,26 @@ export default function LessonSigner({
         <textarea
           id="signer-text"
           maxLength={300}
-          onChange={(event) => setText(event.currentTarget.value)}
+          onChange={(event) => {
+            if (sampleMotionEnabled) setText(event.currentTarget.value);
+          }}
           placeholder="Enter a short English phrase"
+          readOnly={!sampleMotionEnabled}
           rows={4}
           value={text}
         />
-        <div className="signer-submit-row">
-          <span>{text.length}/300</span>
-          <button disabled={busy || !text.trim()} onClick={() => void submitText()} type="button">
-            {busy ? "Checking…" : "Generate ISL animation"}
-          </button>
-        </div>
+        {sampleMotionEnabled ? (
+          <div className="signer-submit-row">
+            <span>{text.length}/300</span>
+            <button disabled={busy || !text.trim()} onClick={() => void submitText()} type="button">
+              {busy ? "Checking…" : "Generate ISL animation"}
+            </button>
+          </div>
+        ) : (
+          <p className="motion-unavailable">
+            Chapter-specific sign motion is not available yet.
+          </p>
+        )}
         {sampleMotionEnabled && (
           <button
             className="sample-motion-button"

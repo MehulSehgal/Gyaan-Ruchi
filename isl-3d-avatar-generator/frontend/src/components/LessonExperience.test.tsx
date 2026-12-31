@@ -29,9 +29,11 @@ describe("LessonExperience", () => {
     expect(screen.getByRole("region", { name: "Avatar captions" })).toHaveTextContent(
       "No matching sign motion is available",
     );
-    expect(screen.getByRole("textbox", { name: "What should the avatar sign?" })).toHaveValue(
+    expect(screen.getByRole("textbox", { name: "English chapter summary" })).toHaveValue(
       "Farmers prepare soil, sow healthy seeds, care for crops, and harvest them.",
     );
+    expect(screen.getByRole("textbox", { name: "English chapter summary" })).toHaveAttribute("readonly");
+    expect(screen.queryByRole("button", { name: "Generate ISL animation" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Preview unverified sample motion/ })).toBeNull();
   });
 
@@ -92,6 +94,7 @@ describe("LessonExperience", () => {
     });
     render(<LessonExperience />);
 
+    fireEvent.click(screen.getByRole("button", { name: /Microorganisms: Friend and Foe/ }));
     const lessonNav = within(screen.getByRole("navigation", { name: "Lesson sections" }));
     fireEvent.click(lessonNav.getByRole("button", { name: /Sign it/ }));
     expect(screen.getByRole("region", { name: "3D avatar viewer" })).toBeInTheDocument();
@@ -104,7 +107,7 @@ describe("LessonExperience", () => {
     await waitFor(() =>
       expect(screen.getByText(/No signer-verified translation and motion/)).toBeInTheDocument(),
     );
-    expect(screen.getByText(/No signer-reviewed motion is installed for this chapter/)).toBeInTheDocument();
+    expect(screen.getByText(/Other unsupported text leaves the avatar neutral/)).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Avatar captions" })).toHaveTextContent(
       "No matching sign motion is available",
     );
@@ -137,6 +140,7 @@ describe("LessonExperience", () => {
     });
     render(<LessonExperience />);
 
+    fireEvent.click(screen.getByRole("button", { name: /Microorganisms: Friend and Foe/ }));
     fireEvent.click(
       within(screen.getByRole("navigation", { name: "Lesson sections" }))
         .getByRole("button", { name: /Sign it/ }),

@@ -152,18 +152,13 @@ export default function LessonExperience() {
           {activeStep === 0 && (
           <section className="lesson-card" aria-labelledby="learn-heading">
             <p className="lesson-kicker">01 · LEARN</p>
-            <h3 id="learn-heading">Life too small to see with our eyes</h3>
-            <p>
-              Microorganisms are tiny living things. Many are too small to see without a
-              microscope. They live in places such as soil, water, and air.
-            </p>
-            <p>
-              Some microorganisms help make foods such as curd and bread. Others break down
-              dead matter, while some can cause disease.
-            </p>
+            <h3 id="learn-heading">{activeChapter.title}</h3>
+            {activeChapter.sentences.map((sentence) => (
+              <p key={sentence.id}>{sentence.caption}</p>
+            ))}
             <div className="key-idea">
               <span aria-hidden="true">✦</span>
-              <p><strong>Remember:</strong> microorganisms can help us, recycle matter, or cause illness.</p>
+              <p><strong>Remember:</strong> {activeChapter.description}</p>
             </div>
             <p className="lesson-source-note">
               Simplified lesson draft. Check it against the NCERT chapter and review its language

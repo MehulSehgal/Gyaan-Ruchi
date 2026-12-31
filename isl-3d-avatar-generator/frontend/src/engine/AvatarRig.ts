@@ -6,12 +6,12 @@ type Side = "left" | "right";
 type Finger = "Thumb" | "Index" | "Middle" | "Ring" | "Little";
 
 const skinMaterial = new THREE.MeshStandardMaterial({
-  color: "#e0a382",
-  roughness: 0.68,
+  color: "#e6aa88",
+  roughness: 0.62,
 });
 const shirtMaterial = new THREE.MeshStandardMaterial({
   color: "#1e293b",
-  roughness: 0.82,
+  roughness: 0.85,
 });
 const trouserMaterial = new THREE.MeshStandardMaterial({
   color: "#33415e",
@@ -82,26 +82,34 @@ function makeFinger(
   length: number,
   joints: Map<string, THREE.Object3D>,
 ): void {
+  const isThumb = finger === "Thumb";
   const base = new THREE.Group();
   base.name = `${side}${finger}1`;
-  base.position.set(x, finger === "Thumb" ? -0.17 : -0.255, 0);
-  if (finger === "Thumb") {
-    base.rotation.z = side === "left" ? 0.62 : -0.62;
-    base.rotation.x = -0.12;
+  base.position.set(x, isThumb ? -0.11 : -0.235, isThumb ? 0.022 : 0);
+  if (isThumb) {
+    base.rotation.z = side === "left" ? 0.68 : -0.68;
+    base.rotation.x = 0.22;
+    base.rotation.y = side === "left" ? -0.28 : 0.28;
+  } else {
+    // Relaxed natural curl at rest
+    base.rotation.x = 0.18;
   }
   hand.add(base);
-  const segmentLength = length / 3;
+  const segRatios = isThumb ? [0.38, 0.34, 0.28] : [0.44, 0.32, 0.24];
+  const segRadii = isThumb ? [0.02, 0.017, 0.015] : [0.017, 0.015, 0.013];
   let pivot = base;
   for (let index = 1; index <= 3; index += 1) {
     const name = `${side}${finger}${index}`;
+    const segmentLength = length * segRatios[index - 1];
+    const radius = segRadii[index - 1];
     pivot.name = name;
     joints.set(name, pivot);
-    sphere(pivot, `${name}Joint`, [0, 0, 0], [0.022, 0.022, 0.022], skinMaterial);
-    capsuleSegment(pivot, `${name}Bone`, segmentLength, 0.022, skinMaterial);
+    capsuleSegment(pivot, `${name}Bone`, segmentLength, radius, skinMaterial);
     if (index < 3) {
       const child = new THREE.Group();
       child.name = `${side}${finger}${index + 1}`;
       child.position.y = -segmentLength;
+      child.rotation.x = index === 1 ? 0.26 : 0.18;
       pivot.add(child);
       pivot = child;
     } else {
@@ -109,7 +117,7 @@ function makeFinger(
         pivot,
         `${side}${finger}Tip`,
         [0, -segmentLength, 0],
-        [0.025, 0.03, 0.025],
+        [radius, radius * 1.15, radius],
         skinMaterial,
       );
     }
@@ -123,20 +131,28 @@ function makeHand(
 ): THREE.Group {
   const hand = new THREE.Group();
   hand.name = `${side}Hand`;
-  hand.position.z = 0.08;
+  hand.position.set(0, 0, 0.04);
+  hand.scale.setScalar(1.12);
   wrist.add(hand);
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), skinMaterial);
+
+  // Flat tapered palm (wider at knuckles, narrower at wrist)
+  const palm = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.118, 0.082, 0.24, 16),
+    skinMaterial,
+  );
   palm.name = `${side}Palm`;
-  palm.position.set(0, -0.13, 0);
-  palm.scale.set(0.13, 0.17, 0.06);
+  palm.position.set(0, -0.12, 0);
+  palm.scale.set(1, 1, 0.34);
   palm.castShadow = true;
+  palm.receiveShadow = true;
   hand.add(palm);
 
-  makeFinger(hand, side, "Thumb", side === "left" ? 0.115 : -0.115, 0.22, joints);
-  makeFinger(hand, side, "Index", side === "left" ? 0.075 : -0.075, 0.21, joints);
-  makeFinger(hand, side, "Middle", side === "left" ? 0.025 : -0.025, 0.24, joints);
-  makeFinger(hand, side, "Ring", side === "left" ? -0.025 : 0.025, 0.22, joints);
-  makeFinger(hand, side, "Little", side === "left" ? -0.075 : 0.075, 0.18, joints);
+  const s = side === "left" ? 1 : -1;
+  makeFinger(hand, side, "Thumb", s * 0.105, 0.19, joints);
+  makeFinger(hand, side, "Index", s * 0.082, 0.20, joints);
+  makeFinger(hand, side, "Middle", s * 0.028, 0.225, joints);
+  makeFinger(hand, side, "Ring", -s * 0.028, 0.205, joints);
+  makeFinger(hand, side, "Little", -s * 0.082, 0.165, joints);
   return hand;
 }
 
@@ -376,6 +392,17 @@ export class AvatarRig {
       euler.x = THREE.MathUtils.clamp(euler.x, -2.9, 1.4);
       euler.y = THREE.MathUtils.clamp(euler.y, -2.0, 2.0);
       euler.z = THREE.MathUtils.clamp(euler.z, -2.4, 2.4);
+    } else if (
+      name.includes("Thumb") ||
+      name.includes("Index") ||
+      name.includes("Middle") ||
+      name.includes("Ring") ||
+      name.includes("Little")
+    ) {
+      const isThumb = name.includes("Thumb");
+      euler.x = THREE.MathUtils.clamp(euler.x, isThumb ? -0.55 : -0.18, 1.65);
+      euler.y = THREE.MathUtils.clamp(euler.y, isThumb ? -0.9 : -0.25, isThumb ? 0.9 : 0.25);
+      euler.z = THREE.MathUtils.clamp(euler.z, isThumb ? -1.1 : -0.35, isThumb ? 1.1 : 0.35);
     } else {
       return;
     }

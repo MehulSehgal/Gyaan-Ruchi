@@ -403,7 +403,17 @@ export class AvatarRig {
     return new AvatarRig(root, joints);
   }
 
+  private static readonly LOCKED_STANDING_JOINTS = new Set([
+    "leftHip",
+    "rightHip",
+    "leftKnee",
+    "rightKnee",
+    "leftAnkle",
+    "rightAnkle",
+  ]);
+
   resetPose(): void {
+    this.root.position.set(0, 0, 0);
     for (const [name, joint] of this.joints) {
       const neutral = this.neutralRotations.get(name);
       if (neutral) joint.quaternion.copy(neutral);
@@ -414,6 +424,8 @@ export class AvatarRig {
   setPose(pose: Record<string, QuaternionTuple>): void {
     this.resetPose();
     for (const [name, values] of Object.entries(pose)) {
+      // Lock root, hips, knees, and ankles so feet stay flat on the floor
+      if (AvatarRig.LOCKED_STANDING_JOINTS.has(name)) continue;
       const joint = this.joints.get(name);
       if (!joint) continue;
       if (

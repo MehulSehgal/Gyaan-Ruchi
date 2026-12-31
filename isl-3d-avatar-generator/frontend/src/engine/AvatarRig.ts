@@ -138,17 +138,17 @@ function makeHand(
   const hand = new THREE.Group();
   hand.name = `${side}Hand`;
   hand.position.set(0, 0, 0);
-  hand.scale.setScalar(0.65);
+  hand.scale.setScalar(0.38);
   wrist.add(hand);
 
-  // Flat tapered palm (wider at knuckles, narrower at wrist)
+  // Flat tapered palm, narrow at the wrist
   const palm = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.118, 0.082, 0.24, 16),
+    new THREE.CylinderGeometry(0.118, 0.062, 0.24, 12),
     skinMaterial,
   );
   palm.name = `${side}Palm`;
   palm.position.set(0, -0.12, 0);
-  palm.scale.set(1, 1, 0.34);
+  palm.scale.set(1, 1, 0.18);
   palm.castShadow = true;
   palm.receiveShadow = true;
   hand.add(palm);
@@ -442,31 +442,30 @@ export class AvatarRig {
     }
 
     const elbowPos = midPoint.clone().addScaledVector(bendDir, h);
+    // Force elbows strictly in front of or beside torso (camera is at +Z)
+    const minElbowZ = 0.05;
     const prevElbow = this.lastElbowPos[side];
-    // Swivel elbow around shoulder->wrist axis if needed to clear torso, preferring continuity
-    if (elbowPos.y >= 0.85 && elbowPos.y <= 1.8) {
-      const check = () =>
-        (elbowPos.x / TORSO_CLEAR_RX) ** 2 + (elbowPos.z / TORSO_CLEAR_RZ) ** 2;
-      if (check() < 1 || elbowPos.z < -0.14) {
-        const swivelAxis = dir.clone();
-        let bestElbow = elbowPos.clone();
-        let bestScore = -Infinity;
-        for (let i = 0; i < 24; i += 1) {
-          const angle = (i / 24) * Math.PI * 2;
-          const candDir = bendDir.clone().applyAxisAngle(swivelAxis, angle);
-          const cand = midPoint.clone().addScaledVector(candDir, h);
-          const torsoClear = (cand.x / TORSO_CLEAR_RX) ** 2 + (cand.z / TORSO_CLEAR_RZ) ** 2;
-          if (torsoClear >= 1.0 && cand.z >= -0.12) {
-            const continuity = prevElbow ? -cand.distanceTo(prevElbow) * 1.4 : 0;
-            // Prefer outward (sign*x), down (-y), slightly forward (+z), and continuous path
-            const score = cand.x * sign * 0.9 - cand.y * 0.45 + cand.z * 0.45 + continuity;
-            if (score > bestScore) {
-              bestScore = score;
-              bestElbow = cand;
-            }
+    if (elbowPos.z < minElbowZ || (elbowPos.y >= 0.85 && elbowPos.y <= 1.8 && (elbowPos.x / TORSO_CLEAR_RX) ** 2 + (elbowPos.z / TORSO_CLEAR_RZ) ** 2 < 1)) {
+      const swivelAxis = dir.clone();
+      let bestElbow = elbowPos.clone();
+      let bestScore = -Infinity;
+      for (let i = 0; i < 36; i += 1) {
+        const angle = (i / 36) * Math.PI * 2;
+        const candDir = bendDir.clone().applyAxisAngle(swivelAxis, angle);
+        const cand = midPoint.clone().addScaledVector(candDir, h);
+        const torsoClear = (cand.x / TORSO_CLEAR_RX) ** 2 + (cand.z / TORSO_CLEAR_RZ) ** 2;
+        if (torsoClear >= 1.0 && cand.z >= minElbowZ) {
+          const continuity = prevElbow ? -cand.distanceTo(prevElbow) * 1.4 : 0;
+          const score = cand.x * sign * 0.9 - cand.y * 0.45 + cand.z * 0.55 + continuity;
+          if (score > bestScore) {
+            bestScore = score;
+            bestElbow = cand;
           }
         }
-        elbowPos.copy(bestElbow);
+      }
+      elbowPos.copy(bestElbow);
+      if (elbowPos.z < minElbowZ) {
+        elbowPos.z = minElbowZ;
       }
     }
     this.lastElbowPos[side] = elbowPos.clone();

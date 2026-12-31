@@ -1,3 +1,8 @@
+# Project Name
+
+🚀 **[Live Demo]([https://your-demo-link.com](https://drive.google.com/file/d/1g4E4zFGQlc8LyLFL33QRjOqfltWCpXCE/view?usp=sharing))** • 📊 **[Presentation (PPT)]([https://your-ppt-link.com](https://drive.google.com/file/d/1g4E4zFGQlc8LyLFL33QRjOqfltWCpXCE/view?usp=sharing))** • 🎨 **[Prototype](**https://your-prototype-link.com**)**
+
+
 # Gyaan Ruchi
 
 Class 8 Science lessons with simple captions and a local 3D Indian Sign Language (ISL) avatar prototype.

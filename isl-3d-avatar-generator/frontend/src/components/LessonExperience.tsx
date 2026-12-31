@@ -4,6 +4,27 @@ import LocalReferenceVideo from "./LocalReferenceVideo";
 
 const steps = ["Learn", "See it", "Watch it", "Sign it", "Check it"] as const;
 
+const chapters = [
+  "Crop Production and Management",
+  "Microorganisms: Friend and Foe",
+  "Synthetic Fibres and Plastics",
+  "Materials: Metals and Non-Metals",
+  "Coal and Petroleum",
+  "Combustion and Flame",
+  "Conservation of Plants and Animals",
+  "Cell - Structure and Functions",
+  "Reproduction in Animals",
+  "Reaching the Age of Adolescence",
+  "Force and Pressure",
+  "Friction",
+  "Sound",
+  "Chemical Effects of Electric Current",
+  "Some Natural Phenomena",
+  "Light",
+  "Stars and the Solar System",
+  "Pollution of Air and Water",
+];
+
 const questions = [
   {
     prompt: "What helps milk turn into curd?",
@@ -30,8 +51,8 @@ const questions = [
 ] as const;
 
 export default function LessonExperience() {
-  const [activeStep, setActiveStep] = useState(0);
-  const [visitedSteps, setVisitedSteps] = useState<Set<number>>(() => new Set([0]));
+  const [activeStep, setActiveStep] = useState(3);
+  const [visitedSteps, setVisitedSteps] = useState<Set<number>>(() => new Set([3]));
   const [answers, setAnswers] = useState<(number | null)[]>([null, null]);
   const [practised, setPractised] = useState(false);
 
@@ -50,45 +71,81 @@ export default function LessonExperience() {
 
   return (
     <section aria-labelledby="lesson-title" className="lesson-shell">
-      <div className="lesson-intro">
-        <div className="lesson-intro-copy">
-          <p className="eyebrow">CLASS 8 · SCIENCE · MICROORGANISMS</p>
-          <h2 id="lesson-title">How does milk become curd?</h2>
-          <p>
-            Learn what helpful bacteria do, explore a simple visual, and practise at your own pace.
-          </p>
+      <aside aria-label="Class 8 Science chapters" className="chapter-sidebar">
+        <div className="chapter-sidebar-heading">
+          <span className="chapter-sidebar-icon" aria-hidden="true">✳</span>
+          <div>
+            <p className="chapter-sidebar-kicker">YOUR LIBRARY</p>
+            <h2>Class 8 Science</h2>
+          </div>
         </div>
-        <div className="lesson-meta">
-          <span>About 5 minutes</span>
-          <span>Camera-free practice</span>
-          <span className="review-needed">Lesson draft · educator review needed</span>
+        <p className="chapter-library-status">1 of 18 chapters ready</p>
+        <nav aria-label="Chapter menu" className="chapter-list">
+          {chapters.map((chapter, index) => {
+            const available = index === 1;
+            return (
+              <button
+                aria-current={available ? "page" : undefined}
+                className={available ? "chapter-link active" : "chapter-link"}
+                disabled={!available}
+                key={chapter}
+                type="button"
+              >
+                <span className="chapter-number">{String(index + 1).padStart(2, "0")}</span>
+                <span className="chapter-link-copy">
+                  <span>{chapter}</span>
+                  {!available && <small>Coming soon</small>}
+                </span>
+                {available && <span aria-hidden="true" className="chapter-current-mark">●</span>}
+              </button>
+            );
+          })}
+        </nav>
+        <p className="chapter-sidebar-note">
+          More chapter lessons will be added after educator review.
+        </p>
+      </aside>
+
+      <div className="lesson-main">
+        <div className="lesson-intro">
+          <div className="lesson-intro-copy">
+            <p className="eyebrow">CHAPTER 02 · CLASS 8 SCIENCE</p>
+            <h2 id="lesson-title">How does milk become curd?</h2>
+            <p>
+              Meet the helpful bacteria behind curd, explore the science, and learn at your own pace.
+            </p>
+          </div>
+          <div className="lesson-meta">
+            <span>◷ &nbsp;5 minute lesson</span>
+            <span>◉ &nbsp;Camera-free</span>
+            <span className="review-needed">Draft · educator review needed</span>
+          </div>
         </div>
-      </div>
 
-      <div className="lesson-progress" aria-label="Lesson progress">
-        <div className="lesson-progress-track" aria-hidden="true">
-          <span style={{ width: `${(visitedSteps.size / steps.length) * 100}%` }} />
+        <div className="lesson-progress" aria-label="Lesson progress">
+          <div className="lesson-progress-track" aria-hidden="true">
+            <span style={{ width: `${(visitedSteps.size / steps.length) * 100}%` }} />
+          </div>
+          <span>{visitedSteps.size} of {steps.length} sections explored</span>
         </div>
-        <span>{visitedSteps.size} of {steps.length} sections explored</span>
-      </div>
 
-      <nav aria-label="Lesson sections" className="lesson-step-nav">
-        {steps.map((step, index) => (
-          <button
-            aria-current={activeStep === index ? "step" : undefined}
-            className={activeStep === index ? "lesson-step active" : "lesson-step"}
-            key={step}
-            onClick={() => goToStep(index)}
-            type="button"
-          >
-            <span className="step-number">{visitedSteps.has(index) ? "✓" : index + 1}</span>
-            {step}
-          </button>
-        ))}
-      </nav>
+        <nav aria-label="Lesson sections" className="lesson-step-nav">
+          {steps.map((step, index) => (
+            <button
+              aria-current={activeStep === index ? "step" : undefined}
+              className={activeStep === index ? "lesson-step active" : "lesson-step"}
+              key={step}
+              onClick={() => goToStep(index)}
+              type="button"
+            >
+              <span className="step-number">{visitedSteps.has(index) ? "✓" : index + 1}</span>
+              {step}
+            </button>
+          ))}
+        </nav>
 
-      <div className="lesson-content" aria-live="polite">
-        {activeStep === 0 && (
+        <div className="lesson-content" aria-live="polite">
+          {activeStep === 0 && (
           <section className="lesson-card" aria-labelledby="learn-heading">
             <p className="lesson-kicker">01 · LEARN</p>
             <h3 id="learn-heading">Tiny helpers can change our food</h3>
@@ -109,9 +166,9 @@ export default function LessonExperience() {
               before classroom use.
             </p>
           </section>
-        )}
+          )}
 
-        {activeStep === 1 && (
+          {activeStep === 1 && (
           <section className="lesson-card" aria-labelledby="visual-heading">
             <p className="lesson-kicker">02 · SEE IT</p>
             <h3 id="visual-heading">Follow the change</h3>
@@ -151,9 +208,9 @@ export default function LessonExperience() {
               <span>The milk proteins set</span>
             </div>
           </section>
-        )}
+          )}
 
-        {activeStep === 2 && (
+          {activeStep === 2 && (
           <section className="lesson-card" aria-labelledby="watch-heading">
             <p className="lesson-kicker">03 · WATCH IT</p>
             <h3 id="watch-heading">Watch a signer explain the idea</h3>
@@ -167,9 +224,9 @@ export default function LessonExperience() {
               create captions, or translate the lesson.
             </p>
           </section>
-        )}
+          )}
 
-        {activeStep === 3 && (
+          {activeStep === 3 && (
           <section className="lesson-card" aria-labelledby="practice-heading">
             <p className="lesson-kicker">04 · SIGN IT</p>
             <h3 id="practice-heading">See the text in a signing avatar</h3>
@@ -202,9 +259,9 @@ export default function LessonExperience() {
               </p>
             )}
           </section>
-        )}
+          )}
 
-        {activeStep === 4 && (
+          {activeStep === 4 && (
           <section className="lesson-card" aria-labelledby="check-heading">
             <p className="lesson-kicker">05 · CHECK IT</p>
             <h3 id="check-heading">What do you remember?</h3>
@@ -244,26 +301,27 @@ export default function LessonExperience() {
               </div>
             )}
           </section>
-        )}
-      </div>
+          )}
+        </div>
 
-      <div className="lesson-navigation">
-        <button
-          className="secondary-button"
-          disabled={activeStep === 0}
-          onClick={() => goToStep(activeStep - 1)}
-          type="button"
-        >
-          Previous
-        </button>
-        <span>Section {activeStep + 1} of {steps.length}</span>
-        <button
-          disabled={activeStep === steps.length - 1}
-          onClick={() => goToStep(activeStep + 1)}
-          type="button"
-        >
-          Next
-        </button>
+        <div className="lesson-navigation">
+          <button
+            className="secondary-button"
+            disabled={activeStep === 0}
+            onClick={() => goToStep(activeStep - 1)}
+            type="button"
+          >
+            Previous
+          </button>
+          <span>Section {activeStep + 1} of {steps.length}</span>
+          <button
+            disabled={activeStep === steps.length - 1}
+            onClick={() => goToStep(activeStep + 1)}
+            type="button"
+          >
+            Next
+          </button>
+        </div>
       </div>
     </section>
   );

@@ -11,6 +11,23 @@ vi.mock("../services/api", () => ({ generateMotion: vi.fn() }));
 afterEach(cleanup);
 
 describe("LessonExperience", () => {
+  it("opens on the avatar and shows the full chapter library", () => {
+    render(<LessonExperience />);
+
+    expect(screen.getByRole("navigation", { name: "Chapter menu" })).toBeInTheDocument();
+    expect(screen.getByText("1 of 18 chapters ready")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Microorganisms: Friend and Foe/ }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(
+      screen.getByRole("button", { name: /Synthetic Fibres and Plastics/ }),
+    ).toBeDisabled();
+    expect(screen.getByRole("region", { name: "3D avatar viewer" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Avatar captions" })).toHaveTextContent(
+      "Enter a phrase or preview the sample",
+    );
+  });
+
   it("guides the learner through the lesson and gives retryable quiz feedback", () => {
     render(<LessonExperience />);
     const lessonNav = within(screen.getByRole("navigation", { name: "Lesson sections" }));
@@ -57,7 +74,7 @@ describe("LessonExperience", () => {
     fireEvent.click(lessonNav.getByRole("button", { name: /Sign it/ }));
     expect(screen.getByRole("region", { name: "3D avatar viewer" })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("English text"), {
+    fireEvent.change(screen.getByLabelText("What should the avatar sign?"), {
       target: { value: "A new sentence with no verified translation" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Generate ISL animation" }));
@@ -66,6 +83,9 @@ describe("LessonExperience", () => {
       expect(screen.getByText(/No signer-verified translation and motion/)).toBeInTheDocument(),
     );
     expect(screen.getByText(/Other unsupported text leaves the avatar neutral/)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Avatar captions" })).toHaveTextContent(
+      "No matching sign motion is available",
+    );
     expect(generateMotion).toHaveBeenCalledWith("A new sentence with no verified translation");
   });
 
@@ -99,7 +119,7 @@ describe("LessonExperience", () => {
       within(screen.getByRole("navigation", { name: "Lesson sections" }))
         .getByRole("button", { name: /Sign it/ }),
     );
-    fireEvent.change(screen.getByLabelText("English text"), {
+    fireEvent.change(screen.getByLabelText("What should the avatar sign?"), {
       target: { value: "hello how are you" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Generate ISL animation" }));
@@ -109,6 +129,15 @@ describe("LessonExperience", () => {
       "href",
       "https://data.mendeley.com/datasets/98mzk82wbb/1",
     );
+    const avatarCaptions = screen.getByRole("region", { name: "Avatar captions" });
+    expect(avatarCaptions).toHaveTextContent("hello how are you");
+    expect(avatarCaptions).toHaveTextContent("HELLO YOU HOW");
+    fireEvent.change(screen.getByLabelText("What should the avatar sign?"), {
+      target: { value: "a different phrase" },
+    });
+    expect(avatarCaptions).toHaveTextContent("hello how are you");
+    expect(avatarCaptions).not.toHaveTextContent("a different phrase");
+    expect(screen.getByLabelText("Loop animation")).toBeChecked();
     expect(screen.getByText(/Playing unverified source-derived motion/)).toBeInTheDocument();
     expect(generateMotion).toHaveBeenCalledWith("hello how are you");
   });

@@ -126,15 +126,22 @@ export default function App() {
   return (
     <main className="app-shell">
       <header className="app-header">
-        <div>
-          <p className="eyebrow">ACCESSIBLE LEARNING · LOCAL-FIRST PROTOTYPE</p>
-          <h1>Gyaan Ruchi</h1>
-          <p className="subtitle">
-            NCERT learning made more visual for Deaf students, with space for signer-reviewed ISL
-            lessons.
-          </p>
+        <div className="brand-lockup">
+          <span aria-hidden="true" className="brand-mark">g</span>
+          <div>
+            <p className="eyebrow">LEARN VISUALLY · SIGN INCLUSIVELY</p>
+            <h1>Gyaan Ruchi</h1>
+            <p className="subtitle">
+              Class 8 science, made more visual with room for signer-reviewed ISL.
+            </p>
+          </div>
         </div>
-        <span className="local-badge"><span aria-hidden="true" /> Runs on this device</span>
+        <div className="header-actions">
+          <span className="local-badge"><span aria-hidden="true" />LOCAL-FIRST PROTOTYPE</span>
+          <a className="header-lesson-link" href="#lesson-title">
+            Jump to lesson <span aria-hidden="true">↘</span>
+          </a>
+        </div>
       </header>
 
       <LessonExperience />

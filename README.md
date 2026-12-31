@@ -2,20 +2,33 @@
 Class 8 Science lessons with simple captions and Indian Sign Language clips. Team ChillVibes, CodeSolstice.
 
 ## Run
-To browse without model generation:
+The main demo is the 3D avatar prototype. It requires Python 3.11+ and Node.js 20.19+.
+
+Start the local API in one terminal:
+
+    cd isl-3d-avatar-generator/backend
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt
+    uvicorn app.main:app --host 127.0.0.1 --port 8001
+
+Start the frontend in a second terminal:
+
+    cd isl-3d-avatar-generator/frontend
+    npm ci
+    npm run dev
+
+Open http://127.0.0.1:8000. The avatar animates only for exact supported motion data. The bundled
+“hello how are you” research sample is unverified and is not a chapter translation; other unsupported
+text leaves the avatar neutral.
+
+The older lightweight lesson page can still be served without the 3D avatar:
 
     python3 -m http.server 8000
 
-To enable local draft generation:
-
-    python3 -m venv .venv
-    . .venv/bin/activate
-    pip install -r requirements-model.txt
-    python server.py
-
-Open http://localhost:8000. The Gemma model weights (about 8 GB) download on
-the first generation request. The model runs locally; no sentence text is sent
-to an inference API.
+To enable its separate local draft gloss generator, use `python server.py` after installing
+`requirements-model.txt`. Gemma model weights (about 8 GB) download on the first generation request.
+The model runs locally; no sentence text is sent to an inference API.
 
 ## Sign clips
 Put one MP4 per gloss word in `clips/`, named exactly like the word, e.g. `clips/MILK.mp4`.

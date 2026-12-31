@@ -25,19 +25,19 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
 Frontend, in another terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The Vite development server proxies `/api` requests to
-`127.0.0.1:8000`. No text, camera frames, or generated videos are sent to a hosted AI service.
+Open http://127.0.0.1:8000. The Vite development server proxies `/api` requests to
+`127.0.0.1:8001`. No text, camera frames, or generated videos are sent to a hosted AI service.
 
 To run checks:
 

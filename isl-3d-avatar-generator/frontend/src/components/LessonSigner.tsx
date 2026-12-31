@@ -19,10 +19,11 @@ export default function LessonSigner() {
   );
   const [messageKind, setMessageKind] = useState<"info" | "error">("info");
   const [currentMotion, setCurrentMotion] = useState<MotionClip | null>(null);
+  const [captionText, setCaptionText] = useState("");
   const [researchSource, setResearchSource] = useState<GenerationResult["source"]>(null);
   const [playbackStatus, setPlaybackStatus] = useState<PlaybackStatus>("idle");
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
-  const [loop, setLoop] = useState(false);
+  const [loop, setLoop] = useState(true);
 
   const onAvatarReady = useCallback((
     _rig: AvatarRig | null,
@@ -46,12 +47,13 @@ export default function LessonSigner() {
   function clearMotion() {
     activeMotionRef.current = null;
     setCurrentMotion(null);
+    setCaptionText("");
     setResearchSource(null);
     playerRef.current?.reset();
     setPlaybackStatus("idle");
   }
 
-  function loadMotion(motion: MotionClip) {
+  function loadMotion(motion: MotionClip, sentence: string) {
     if (
       (motion.classification !== "verified-isl" &&
         motion.classification !== "source-derived-unverified") ||
@@ -63,6 +65,7 @@ export default function LessonSigner() {
     }
     activeMotionRef.current = motion;
     setCurrentMotion(motion);
+    setCaptionText(sentence.trim().replace(/\s+/g, " "));
     const player = playerRef.current;
     if (player) {
       player.load(motion);
@@ -75,10 +78,11 @@ export default function LessonSigner() {
     }
   }
 
-  async function submitText() {
-    const sentence = text.trim();
+  async function submitText(sentence = text.trim()) {
+    sentence = sentence.trim();
     if (!sentence || busy) return;
 
+    setText(sentence);
     clearMotion();
     setBusy(true);
     setMessageKind("info");
@@ -91,7 +95,7 @@ export default function LessonSigner() {
         (result.status === "generated" || result.status === "research-demo") &&
         result.motion
       ) {
-        loadMotion(result.motion);
+        loadMotion(result.motion, sentence);
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The local ISL generation service failed.");
@@ -139,12 +143,18 @@ export default function LessonSigner() {
   return (
     <section aria-label="Text to ISL avatar" className="signer-workspace">
       <div className="signer-tools">
-        <label htmlFor="signer-text">English text</label>
+        <div className="signer-tools-heading">
+          <span aria-hidden="true" className="signer-tools-icon">✳</span>
+          <div>
+            <label htmlFor="signer-text">What should the avatar sign?</label>
+            <p>Try a phrase or this prototype's sample.</p>
+          </div>
+        </div>
         <textarea
           id="signer-text"
           maxLength={300}
           onChange={(event) => setText(event.currentTarget.value)}
-          placeholder="Research sample phrase: hello how are you"
+          placeholder="Enter a short English phrase"
           rows={4}
           value={text}
         />
@@ -154,6 +164,14 @@ export default function LessonSigner() {
             {busy ? "Checking…" : "Generate ISL animation"}
           </button>
         </div>
+        <button
+          className="sample-motion-button"
+          disabled={busy}
+          onClick={() => void submitText("hello how are you")}
+          type="button"
+        >
+          <span aria-hidden="true">▶</span> Preview unverified sample motion
+        </button>
         <p className="signer-privacy-note">
           Text is sent only to the local prototype service. No external AI API is used.
         </p>
@@ -173,9 +191,6 @@ export default function LessonSigner() {
         </div>
         {currentMotion && (
           <>
-            <p className="signer-gloss">
-              ISL gloss: <strong>{currentMotion.gloss}</strong>
-            </p>
             {currentMotion.classification === "verified-isl" ? (
               <p className="signer-review">
                 Motion reviewed by {currentMotion.reviewed_by}. This exact match is not a general
@@ -232,6 +247,27 @@ export default function LessonSigner() {
           <span aria-hidden="true" className="avatar-status-dot" />
         </div>
         <AvatarViewer onPlaybackStatus={onPlaybackStatus} onReady={onAvatarReady} />
+        <section aria-label="Avatar captions" aria-live="polite" className="avatar-caption">
+          <div className="avatar-caption-heading">
+            <span aria-hidden="true">CC</span>
+            <div>
+              <strong>What the avatar is saying</strong>
+              <small>English caption</small>
+            </div>
+          </div>
+          <p className="avatar-caption-text">
+            {currentMotion
+              ? captionText
+              : text.trim()
+                ? "No matching sign motion is available for this phrase."
+                : "Enter a phrase or preview the sample to see its caption."}
+          </p>
+          {currentMotion && (
+            <p className="avatar-caption-gloss">
+              ISL gloss <span>{currentMotion.gloss}</span>
+            </p>
+          )}
+        </section>
       </div>
     </section>
   );

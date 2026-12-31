@@ -40,14 +40,14 @@ export default function AvatarViewer({ onReady, onPlaybackStatus }: AvatarViewer
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.setClearColor("#f4f7fb", 1);
+    renderer.setClearColor("#eaf3ee", 1);
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#f4f7fb");
+    scene.background = new THREE.Color("#eaf3ee");
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-    camera.position.set(0, 1.72, 4.8);
-    camera.lookAt(0, 1.27, 0);
+    camera.position.set(0, 1.62, 3.2);
+    camera.lookAt(0, 1.46, 0);
     scene.add(new THREE.HemisphereLight("#e9f4ff", "#9ca8ba", 2.1));
     const keyLight = new THREE.DirectionalLight("#fff2d8", 3.2);
     keyLight.position.set(-3, 5, 4);
@@ -58,8 +58,8 @@ export default function AvatarViewer({ onReady, onPlaybackStatus }: AvatarViewer
     scene.add(fillLight);
 
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(12, 12),
-      new THREE.MeshStandardMaterial({ color: "#e9eef5", roughness: 0.9 }),
+      new THREE.CircleGeometry(0.95, 48),
+      new THREE.MeshStandardMaterial({ color: "#dcebe2", roughness: 0.88 }),
     );
     floor.name = "avatarGround";
     floor.rotation.x = -Math.PI / 2;
@@ -68,7 +68,7 @@ export default function AvatarViewer({ onReady, onPlaybackStatus }: AvatarViewer
     scene.add(floor);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.25, 0);
+    controls.target.set(0, 1.46, 0);
     controls.enableDamping = true;
     controls.minDistance = 2.5;
     controls.maxDistance = 8;
@@ -84,6 +84,7 @@ export default function AvatarViewer({ onReady, onPlaybackStatus }: AvatarViewer
       const width = Math.max(host.clientWidth, 1);
       const height = Math.max(host.clientHeight, 1);
       camera.aspect = width / height;
+      camera.position.z = camera.aspect < 0.8 ? 4 : 3.2;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
     };

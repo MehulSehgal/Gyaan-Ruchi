@@ -21,9 +21,21 @@ const hairMaterial = new THREE.MeshStandardMaterial({
   color: "#273043",
   roughness: 0.9,
 });
+const eyeWhiteMaterial = new THREE.MeshStandardMaterial({
+  color: "#fffaf0",
+  roughness: 0.45,
+});
 const eyeMaterial = new THREE.MeshStandardMaterial({
   color: "#202938",
   roughness: 0.4,
+});
+const shirtDetailMaterial = new THREE.MeshStandardMaterial({
+  color: "#62a1a4",
+  roughness: 0.72,
+});
+const mouthMaterial = new THREE.MeshStandardMaterial({
+  color: "#70483e",
+  roughness: 0.75,
 });
 
 function sphere(
@@ -51,7 +63,7 @@ function capsuleSegment(
   material: THREE.Material,
 ): THREE.Mesh {
   const mesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius * 0.94, radius, length, 14),
+    new THREE.CapsuleGeometry(radius, Math.max(length - radius * 2, 0.01), 5, 16),
     material,
   );
   mesh.name = name;
@@ -112,9 +124,10 @@ function makeHand(
   const hand = new THREE.Group();
   hand.name = `${side}Hand`;
   wrist.add(hand);
-  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.28, 0.055), skinMaterial);
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), skinMaterial);
   palm.name = `${side}Palm`;
-  palm.position.y = -0.13;
+  palm.position.set(0, -0.13, 0);
+  palm.scale.set(0.105, 0.15, 0.05);
   palm.castShadow = true;
   hand.add(palm);
 
@@ -206,7 +219,7 @@ export class AvatarRig {
     root.add(pelvis);
 
     const torso = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.27, 0.39, 0.72, 20),
+      new THREE.CylinderGeometry(0.35, 0.37, 0.76, 32),
       shirtMaterial,
     );
     torso.name = "torso";
@@ -214,6 +227,8 @@ export class AvatarRig {
     torso.castShadow = true;
     torso.receiveShadow = true;
     root.add(torso);
+    sphere(root, "shirtCollar", [0, 1.72, 0.18], [0.13, 0.035, 0.065], shirtDetailMaterial);
+    sphere(root, "shirtPocket", [0.2, 1.49, 0.305], [0.065, 0.075, 0.018], shirtDetailMaterial);
     sphere(root, "neckMesh", [0, 1.81, 0], [0.095, 0.15, 0.09], skinMaterial);
 
     const neck = new THREE.Group();
@@ -228,9 +243,16 @@ export class AvatarRig {
     joints.set(head.name, head);
     sphere(head, "headShape", [0, 0.05, 0], [0.23, 0.29, 0.21], skinMaterial);
     sphere(head, "hairCap", [0, 0.21, -0.005], [0.235, 0.17, 0.22], hairMaterial);
-    sphere(head, "leftEye", [-0.082, 0.08, 0.19], [0.022, 0.028, 0.016], eyeMaterial);
-    sphere(head, "rightEye", [0.082, 0.08, 0.19], [0.022, 0.028, 0.016], eyeMaterial);
+    sphere(head, "leftEar", [-0.225, 0.035, -0.005], [0.052, 0.075, 0.045], skinMaterial);
+    sphere(head, "rightEar", [0.225, 0.035, -0.005], [0.052, 0.075, 0.045], skinMaterial);
+    sphere(head, "leftEyeWhite", [-0.082, 0.08, 0.19], [0.028, 0.033, 0.018], eyeWhiteMaterial);
+    sphere(head, "rightEyeWhite", [0.082, 0.08, 0.19], [0.028, 0.033, 0.018], eyeWhiteMaterial);
+    sphere(head, "leftEye", [-0.082, 0.08, 0.207], [0.014, 0.02, 0.009], eyeMaterial);
+    sphere(head, "rightEye", [0.082, 0.08, 0.207], [0.014, 0.02, 0.009], eyeMaterial);
+    sphere(head, "leftEyebrow", [-0.082, 0.128, 0.196], [0.036, 0.009, 0.012], hairMaterial);
+    sphere(head, "rightEyebrow", [0.082, 0.128, 0.196], [0.036, 0.009, 0.012], hairMaterial);
     sphere(head, "nose", [0, 0.025, 0.208], [0.026, 0.045, 0.035], skinMaterial);
+    sphere(head, "mouth", [0, -0.068, 0.203], [0.042, 0.009, 0.01], mouthMaterial);
 
     makeArm(root, "left", joints);
     makeArm(root, "right", joints);

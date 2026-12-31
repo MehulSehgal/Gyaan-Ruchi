@@ -230,6 +230,10 @@ export class AvatarRig {
     leftBrowY: number;
     rightBrowY: number;
   } | null;
+  private readonly lastElbowPos: Record<Side, THREE.Vector3 | null> = {
+    left: null,
+    right: null,
+  };
   private facialMotion: FacialMotion = {
     mouth_open: 0,
     left_brow_raise: 0,
@@ -404,7 +408,8 @@ export class AvatarRig {
       qS.clone().multiply(qE),
     );
     const wristTarget = shoulderPos.clone().add(upperVec).add(foreVec);
-    // Keep wrists strictly in front/outside of torso
+    // Keep signing space comfortably in front of body, waist to face
+    wristTarget.y = THREE.MathUtils.clamp(wristTarget.y, 0.9, 1.98);
     this.pushOutsideTorso(wristTarget, sign);
 
     const toWrist = wristTarget.clone().sub(shoulderPos);
@@ -427,17 +432,18 @@ export class AvatarRig {
     const h = Math.sqrt(Math.max(0, UPPER_ARM_LENGTH * UPPER_ARM_LENGTH - a * a));
     const midPoint = shoulderPos.clone().addScaledVector(dir, a);
 
-    // Pole vector: down, slightly out, and slightly forward so elbows are always visible
-    const pole = new THREE.Vector3(sign * 0.9, -0.5, 0.35).normalize();
+    // Pole vector: upper arms relaxed near torso, elbows down and slightly out
+    const pole = new THREE.Vector3(sign * 0.72, -0.68, 0.14).normalize();
     let bendDir = pole.clone().addScaledVector(dir, -pole.dot(dir));
     if (bendDir.lengthSq() < 1e-4) {
-      bendDir = new THREE.Vector3(sign, 0, 0.4).normalize();
+      bendDir = new THREE.Vector3(sign, 0, 0.25).normalize();
     } else {
       bendDir.normalize();
     }
 
     const elbowPos = midPoint.clone().addScaledVector(bendDir, h);
-    // Swivel elbow around shoulder->wrist axis if needed to clear torso
+    const prevElbow = this.lastElbowPos[side];
+    // Swivel elbow around shoulder->wrist axis if needed to clear torso, preferring continuity
     if (elbowPos.y >= 0.85 && elbowPos.y <= 1.8) {
       const check = () =>
         (elbowPos.x / TORSO_CLEAR_RX) ** 2 + (elbowPos.z / TORSO_CLEAR_RZ) ** 2;
@@ -451,8 +457,9 @@ export class AvatarRig {
           const cand = midPoint.clone().addScaledVector(candDir, h);
           const torsoClear = (cand.x / TORSO_CLEAR_RX) ** 2 + (cand.z / TORSO_CLEAR_RZ) ** 2;
           if (torsoClear >= 1.0 && cand.z >= -0.12) {
-            // Prefer outward (sign*x) and down (-y) and forward (+z)
-            const score = cand.x * sign * 1.1 - cand.y * 0.4 + cand.z * 0.6;
+            const continuity = prevElbow ? -cand.distanceTo(prevElbow) * 1.4 : 0;
+            // Prefer outward (sign*x), down (-y), slightly forward (+z), and continuous path
+            const score = cand.x * sign * 0.9 - cand.y * 0.45 + cand.z * 0.45 + continuity;
             if (score > bestScore) {
               bestScore = score;
               bestElbow = cand;
@@ -462,6 +469,7 @@ export class AvatarRig {
         elbowPos.copy(bestElbow);
       }
     }
+    this.lastElbowPos[side] = elbowPos.clone();
 
     // Apply exact unit-vector rotations (constant bone lengths, zero scaling)
     const down = new THREE.Vector3(0, -1, 0);
@@ -473,6 +481,14 @@ export class AvatarRig {
 
     shoulder.quaternion.copy(shoulderWorldQ);
     elbow.quaternion.copy(elbowLocalQ);
+    // Keep wrist naturally aligned with forearm (no sharp twisting)
+    const wrist = this.joints.get(`${side}Wrist`);
+    if (wrist && pose[`${side}Wrist`]) {
+      const rw = pose[`${side}Wrist`];
+      const qW = new THREE.Quaternion(rw[0], rw[1], rw[2], rw[3]).normalize();
+      this.clampJointAngle(`${side}Wrist`, qW);
+      wrist.quaternion.copy(qW);
+    }
   }
 
   private clampJointAngle(name: string, q: THREE.Quaternion): void {

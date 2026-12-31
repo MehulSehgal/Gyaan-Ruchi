@@ -1,0 +1,392 @@
+[
+  {
+    "id": "chapter-1",
+    "chapter_number": 1,
+    "title": "Exploring the Investigative World of Science",
+    "description": "Learn how careful observation and simple experiments help us understand the world.",
+    "gloss_status": "Key words in ISL (unverified), not a full translation",
+    "sentences": [
+      {
+        "id": "c1-1",
+        "caption": "Science starts when we see carefully and ask questions.",
+        "sign_words": ["SEE"],
+        "picture": "🔍",
+        "picture_label": "Observing carefully"
+      },
+      {
+        "id": "c1-2",
+        "caption": "Experiments help us test ideas and find answers.",
+        "sign_words": ["HELP"],
+        "picture": "🧪",
+        "picture_label": "Science experiment"
+      },
+      {
+        "id": "c1-3",
+        "caption": "Curiosity helps us understand the world around us.",
+        "sign_words": ["HELP"],
+        "picture": "💡",
+        "picture_label": "Curiosity and ideas"
+      }
+    ]
+  },
+  {
+    "id": "invisible-living-world",
+    "chapter_number": 2,
+    "title": "The Invisible Living World: Beyond Our Naked Eye",
+    "description": "Explore the tiny living things around us and discover how some microorganisms help people and nature.",
+    "gloss_status": "Key words in ISL (unverified), not a full translation",
+    "sentences": [
+      {
+        "id": "c2-1",
+        "caption": "A microscope helps us see tiny living things.",
+        "sign_words": ["MICROSCOPE", "HELP", "SEE"],
+        "picture": "🔬",
+        "picture_label": "A microscope"
+      },
+      {
+        "id": "c2-2",
+        "caption": "Bacteria live in soil, water and air.",
+        "sign_words": ["BACTERIA", "LIVE", "SOIL", "WATER", "AIR"],
+        "picture": "🌍",
+        "picture_label": "Soil, water and air"
+      },
+      {
+        "id": "c2-3",
+        "caption": "Some microbes help turn milk into curd and make bread rise.",
+        "sign_words": ["HELP", "MILK", "BREAD"],
+        "picture": "🥛",
+        "picture_label": "Milk and bread"
+      }
+    ]
+  },
+  {
+    "id": "chapter-3",
+    "chapter_number": 3,
+    "title": "Health: The Ultimate Treasure",
+    "description": "Understand how clean habits, food, and rest keep our body healthy.",
+    "gloss_status": "Key words in ISL (unverified), not a full translation",
+    "sentences": [
+      {
+        "id": "c3-1",
+        "caption": "Clean water and healthy food keep our body strong.",
+        "sign_words": ["WATER"],
+        "picture": "💧",
+        "picture_label": "Clean water"
+      },
+      {
+        "id": "c3-2",
+        "caption": "Some bacteria can cause illness when hygiene is poor.",
+        "sign_words": ["BACTERIA"],
+        "picture": "🦠",
+        "picture_label": "Bacteria"
+      },
+      {
+        "id": "c3-3",
+        "caption": "Washing hands and exercise help protect our health.",
+        "sign_words": ["HELP"],
+        "picture": "🧼",
+        "picture_label": "Clean hands"
+      }
+    ]
+  },
+  {
+    "id": "chapter-4",
+    "chapter_number": 4,
+    "title": "Electricity: Magnetic and Heating Effects",
+    "description": "Discover how electric current produces heat and creates magnetism.",
+    "gloss_status": "Key words in ISL (unverified), not a full translation",
+    "sentences": [
+      {
+        "id": "c4-1",
+        "caption": "Electric current can produce heat in a wire.",
+        "sign_words": [],
+        "picture": "🔥",
+        "picture_label": "Heating effect"
+      },
+      {
+        "id": "c4-2",
+        "caption": "Electric current also creates a magnetic effect around a coil.",
+        "sign_words": [],
+        "picture": "🧲",
+        "picture_label": "Magnetic effect"
+      },
+      {
+        "id": "c4-3",
+        "caption": "Electromagnets help run bells, motors, and cranes.",
+        "sign_words": ["HELP"],
+        "picture": "⚡",
+        "picture_label": "Electricity"
+      }
+    ]
+  },
+  {
+    "id": "chapter-5",
+    "chapter_number": 5,
+    "title": "Exploring Forces",
+    "description": "See how pushes, pulls, friction, and gravity change motion.",
+    "gloss_status": "Key words in ISL (unverified), not a full translation",
+    "sentences": [
+      {
+        "id": "c5-1",
+        "caption": "A force is a push or a pull on an object.",
+        "sign_words": [],
+        "picture": "↔️",
+        "picture_label": "Push and pull"
+      },
+      {
+        "id": "c5-2",
+        "caption": "Forces can start, stop, or change an object's motion.",
+        "sign_words": [],
+        "picture": "⚽",
+        "picture_label": "Moving object"
+      },
+      {
+        "id": "c5-3",
+        "caption": "Friction and gravity help shape how things move.",
+        "sign_words": ["HELP"],
+        "picture": "🍎",
+        "picture_label": "Gravity"
+      }
+    ]
+  },
+  {
+    "id": "chapter-6",
+    "chapter_number": 6,
+    "title": "Pressure, Winds, Storms, and Cyclones",
+    "description": "Learn how differences in air pressure drive winds and weather.",
+    "gloss_status": "Key words in ISL (unverified), not a full translation",
+    "sentences": [
+      {
+        "id": "c6-1",
+        "caption": "Moving air is called wind and flows from high to low pressure.",
+        "sign_words": ["AIR"],
+        "picture": "💨",
+        "picture_label": "Wind"
+      },
+      {
+        "id": "c6-2",
+        "caption": "Warm air rises and creates low-pressure areas.",
+        "sign_words": ["AIR"],
+        "picture": "🌤️",
+        "picture_label": "Warm rising air"
+      },
+      {
+        "id": "c6-3",
+        "caption": "Strong storms form over warm ocean water.",
+        "sign_words": ["WATER"],
+        "picture": "🌀",
+        "picture_label": "Cyclone over ocean"
+      }
+    ]
+  },
+  {
+    "id": "chapter-7",
+    "chapter_number": 7,
+    "title": "Particulate Nature of Matter",
+    "description": "Explore how tiny moving particles make up solids, liquids, and gases.",
+    "gloss_status": "Key words in ISL (unverified), not a full translation",
+    "sentences": [
+      {
+        "id": "c7-1",
+        "caption": "All matter is made of tiny moving particles.",
+        "sign_words": [],
+        "picture": "⚛️",
+        "picture_label": "Matter particles"
+      },
+      {
+        "id": "c7-2",
+        "caption": "Particles in solids stay close, while in water they slide past.",
+        "sign_words": ["WATER"],
+        "picture": "💧",
+        "picture_label": "Liquid water"
+      },
+      {
+        "id": "c7-3",
+        "caption": "Particles in air spread out to fill all space.",
+        "sign_words": ["AIR"],
+        "picture": "🎈",
+        "picture_label": "Air particles"
+      }
+    ]
+  },
+  {
+    "id": "chapter-8",
+    "chapter_number": 8,
+    "title": "Nature of Matter: Elements, Compounds, and Mixtures",
+    "description": "Compare pure elements, chemical compounds, and everyday mixtures.",
+    "gloss_status": "Key words in ISL (unverified), not a full translation",
+    "sentences": [
+      {
+        "id": "c8-1",
+        "caption": "An element contains only one kind of atom.",
+        "sign_words": [],
+        "picture": "🧱",
+        "picture_label": "Element atoms"
+      },
+      {
+        "id": "c8-2",
+        "caption": "Water is a compound made of hydrogen and oxygen.",
+        "sign_words": ["WATER"],
+        "picture": "💧",
+        "picture_label": "Water compound"
+      },
+      {
+        "id": "c8-3",
+        "caption": "Air is a mixture of gases such as nitrogen and oxygen.",
+        "sign_words": ["AIR"],
+        "picture": "🌬️",
+        "picture_label": "Air mixture"
+      }
+    ]
+  },
+  {
+    "id": "chapter-9",
+    "chapter_number": 9,
+    "title": "The Amazing World of Solutes, Solvents, and Solutions",
+    "description": "Learn how substances dissolve to form uniform solutions.",
+    "gloss_status": "Key words in ISL (unverified), not a full translation",
+    "sentences": [
+      {
+        "id": "c9-1",
+        "caption": "A solute dissolves in a solvent to form a solution.",
+        "sign_words": [],
+        "picture": "🥤",
+        "picture_label": "Solution"
+      },
+      {
+        "id": "c9-2",
+        "caption": "Water is a common solvent for salt and sugar.",
+        "sign_words": ["WATER"],
+        "picture": "🧂",
+        "picture_label": "Salt in water"
+      },
+      {
+        "id": "c9-3",
+        "caption": "Not every liquid is a simple solution; milk is a mixture.",
+        "sign_words": ["MILK"],
+        "picture": "🥛",
+        "picture_label": "Milk"
+      }
+    ]
+  },
+  {
+    "id": "chapter-10",
+    "chapter_number": 10,
+    "title": "Light: Mirrors and Lenses",
+    "description": "Discover how light reflects from mirrors and bends through lenses.",
+    "gloss_status": "Key words in ISL (unverified), not a full translation",
+    "sentences": [
+      {
+        "id": "c10-1",
+        "caption": "Light travels in straight lines and reflects off mirrors.",
+        "sign_words": [],
+        "picture": "🪞",
+        "picture_label": "Mirror reflection"
+      },
+      {
+        "id": "c10-2",
+        "caption": "We see objects when light reflects into our eyes.",
+        "sign_words": ["SEE"],
+        "picture": "👁️",
+        "picture_label": "Seeing light"
+      },
+      {
+        "id": "c10-3",
+        "caption": "Lenses help bend light to focus clear images.",
+        "sign_words": ["HELP"],
+        "picture": "🔎",
+        "picture_label": "Lens"
+      }
+    ]
+  },
+  {
+    "id": "chapter-11",
+    "chapter_number": 11,
+    "title": "Keeping Time with the Skies",
+    "description": "Understand how Earth's rotation and orbit help us measure days, months, and years.",
+    "gloss_status": "Key words in ISL (unverified), not a full translation",
+    "sentences": [
+      {
+        "id": "c11-1",
+        "caption": "Earth rotates once every day to create day and night.",
+        "sign_words": [],
+        "picture": "🌍",
+        "picture_label": "Earth rotation"
+      },
+      {
+        "id": "c11-2",
+        "caption": "We see the Moon change shape as it orbits Earth.",
+        "sign_words": ["SEE"],
+        "picture": "🌙",
+        "picture_label": "Moon phases"
+      },
+      {
+        "id": "c11-3",
+        "caption": "Earth's orbit around the Sun gives us a year and seasons.",
+        "sign_words": [],
+        "picture": "☀️",
+        "picture_label": "Sun and Earth orbit"
+      }
+    ]
+  },
+  {
+    "id": "chapter-12",
+    "chapter_number": 12,
+    "title": "How Nature Works in Harmony",
+    "description": "Explore how living organisms and non-living resources depend on one another.",
+    "gloss_status": "Key words in ISL (unverified), not a full translation",
+    "sentences": [
+      {
+        "id": "c12-1",
+        "caption": "Plants and animals live together in balanced ecosystems.",
+        "sign_words": ["LIVE"],
+        "picture": "🌿",
+        "picture_label": "Ecosystem"
+      },
+      {
+        "id": "c12-2",
+        "caption": "Soil, water and air support every living thing.",
+        "sign_words": ["SOIL", "WATER", "AIR"],
+        "picture": "🌱",
+        "picture_label": "Soil, water and air"
+      },
+      {
+        "id": "c12-3",
+        "caption": "Bacteria help recycle dead matter back into nutrients.",
+        "sign_words": ["BACTERIA", "HELP"],
+        "picture": "♻️",
+        "picture_label": "Nature recycling"
+      }
+    ]
+  },
+  {
+    "id": "chapter-13",
+    "chapter_number": 13,
+    "title": "Our Home: Earth, a Unique Life-Sustaining Planet",
+    "description": "Learn why Earth supports life and how we can protect our planet.",
+    "gloss_status": "Key words in ISL (unverified), not a full translation",
+    "sentences": [
+      {
+        "id": "c13-1",
+        "caption": "Earth has liquid water, breathable air, and fertile soil.",
+        "sign_words": ["WATER", "AIR", "SOIL"],
+        "picture": "🌎",
+        "picture_label": "Planet Earth"
+      },
+      {
+        "id": "c13-2",
+        "caption": "These conditions allow plants, animals, and humans to live here.",
+        "sign_words": ["LIVE"],
+        "picture": "🌳",
+        "picture_label": "Life on Earth"
+      },
+      {
+        "id": "c13-3",
+        "caption": "Protecting Earth keeps our planet healthy for the future.",
+        "sign_words": [],
+        "picture": "🛡️",
+        "picture_label": "Protecting Earth"
+      }
+    ]
+  }
+]

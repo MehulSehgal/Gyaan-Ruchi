@@ -1,25 +1,11 @@
 import { useState } from "react";
-import invisibleWorldLessonJson from "../data/invisible-living-world/lesson.json";
+import chaptersData from "../data/chapters.json";
 import LessonSigner from "./LessonSigner";
 import LocalReferenceVideo from "./LocalReferenceVideo";
 
 const steps = ["Learn", "See it", "Watch it", "Sign it", "Check it"] as const;
 
-const chapters = [
-  { id: "chapter-1", title: "Exploring the Investigative World of Science" },
-  { id: "invisible-living-world", title: "The Invisible Living World: Beyond Our Naked Eye" },
-  { id: "chapter-3", title: "Health: The Ultimate Treasure" },
-  { id: "chapter-4", title: "Electricity: Magnetic and Heating Effects" },
-  { id: "chapter-5", title: "Exploring Forces" },
-  { id: "chapter-6", title: "Pressure, Winds, Storms, and Cyclones" },
-  { id: "chapter-7", title: "Particulate Nature of Matter" },
-  { id: "chapter-8", title: "Nature of Matter: Elements, Compounds, and Mixtures" },
-  { id: "chapter-9", title: "The Amazing World of Solutes, Solvents, and Solutions" },
-  { id: "chapter-10", title: "Light: Mirrors and Lenses" },
-  { id: "chapter-11", title: "Keeping Time with the Skies" },
-  { id: "chapter-12", title: "How Nature Works in Harmony" },
-  { id: "chapter-13", title: "Our Home: Earth, a Unique Life-Sustaining Planet" },
-];
+const chapters = chaptersData;
 
 const microorganismQuestions = [
   {
@@ -75,13 +61,12 @@ export default function LessonExperience() {
     );
   }
 
-  const currentChapterNumber = invisibleWorldLessonJson.chapter_number;
-  const chapterTitle = chapters[1].title;
-  const lessonTitle = invisibleWorldLessonJson.title;
-  const lessonDescription =
-    "Explore the tiny living things around us and discover how some microorganisms help people and nature.";
-  const signerText =
-    "Microorganisms are tiny living things. Some help make food; others can cause disease.";
+  const activeChapter = chapters.find((c) => c.id === activeChapterId) ?? chapters[1];
+  const currentChapterNumber = activeChapter.chapter_number;
+  const chapterTitle = activeChapter.title;
+  const lessonTitle = activeChapter.title;
+  const lessonDescription = activeChapter.description;
+  const signerText = activeChapter.sentences.map((s) => s.caption).join(" ");
   const activeQuestions = microorganismQuestions;
   const quizComplete = activeQuestions.every((question, index) => answers[index] === question.answer);
 
@@ -103,16 +88,14 @@ export default function LessonExperience() {
             <h2>Class 8 Science</h2>
           </div>
         </div>
-        <p className="chapter-library-status">1 of 13 chapters ready</p>
+        <p className="chapter-library-status">{chapters.length} of {chapters.length} chapters ready</p>
         <nav aria-label="Chapter menu" className="chapter-list">
           {chapters.map((chapter, index) => {
-            const available = index === 1;
             const active = activeChapterId === chapter.id;
             return (
               <button
                 aria-current={active ? "page" : undefined}
                 className={active ? "chapter-link active" : "chapter-link"}
-                disabled={!available}
                 key={chapter.id}
                 onClick={() => selectChapter(chapter.id)}
                 type="button"
@@ -120,7 +103,6 @@ export default function LessonExperience() {
                 <span className="chapter-number">{String(index + 1).padStart(2, "0")}</span>
                 <span className="chapter-link-copy">
                   <span>{chapter.title}</span>
-                  {!available && <small>Coming soon</small>}
                 </span>
                 {active && <span aria-hidden="true" className="chapter-current-mark">●</span>}
               </button>
@@ -243,12 +225,12 @@ export default function LessonExperience() {
             <p className="lesson-kicker">04 · SIGN IT</p>
             <h3 id="practice-heading">Explore the lesson with a signing avatar</h3>
             <p>
-              Play the eight-sentence lesson using only motion files installed on this device.
-              Draft words without a matching clip appear as text cards; the avatar never guesses.
+              Key words in ISL (unverified), not a full translation. Only words with real local
+              motion clips are shown and signed.
             </p>
             <LessonSigner
               key={activeChapterId}
-              lesson={invisibleWorldLessonJson}
+              lesson={activeChapter}
               initialText={signerText}
               sampleMotionEnabled
             />

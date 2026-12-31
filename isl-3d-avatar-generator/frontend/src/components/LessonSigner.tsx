@@ -131,7 +131,7 @@ export default function LessonSigner({
     if (!motion) {
       activeMotionRef.current = null;
       playerRef.current?.clear();
-      setLessonPlaybackMessage(`${word}: sign not available. Showing the word as text instead.`);
+      setLessonPlaybackMessage(sentence.caption);
       scheduleMissingWordAdvance(1000 / lessonSpeedRef.current, sequence);
       return;
     }
@@ -239,7 +239,7 @@ export default function LessonSigner({
     activeMotionRef.current = null;
     setResearchSource(null);
     setMessageKind("info");
-    setMessage("Playing only locally available word-motion files; missing signs are shown as text.");
+    setMessage("Key words in ISL (unverified), not a full translation.");
     setCaptionText(lesson.sentences[startSentence].caption);
     playerRef.current?.clear();
     loadLessonSentence(startSentence, sequence);
@@ -536,76 +536,114 @@ export default function LessonSigner({
           <p className="lesson-playback-caption">
             {lesson.sentences[lessonSentenceIndex].caption}
           </p>
-          <p className="lesson-playback-label">Draft sign words · not a verified ISL translation</p>
-          <div aria-label="Draft sign words" className="lesson-word-list">
-            {lesson.sentences[lessonSentenceIndex].sign_words.map((word, index) => {
-              const active = lessonWordIndex === index;
-              const available = lessonMotionCacheRef.current.get(word) != null;
-              return (
-                <span
-                  aria-current={active ? "step" : undefined}
-                  className={`lesson-word-chip${active ? " active" : ""}${available ? " available" : ""}`}
-                  key={`${word}-${index}`}
-                >
-                  {word}
-                </span>
-              );
-            })}
-          </div>
-          {lessonWordIndex !== null && lessonWordHasMotion === false && (
-            <div className="missing-sign-card" role="status">
-              <strong>{lesson.sentences[lessonSentenceIndex].sign_words[lessonWordIndex]}</strong>
-              <span>Sign not available</span>
-              <small>No motion file is installed. This word is shown as text only.</small>
-            </div>
-          )}
-          <div className="lesson-playback-controls">
-            <button
-              disabled={!lessonAssetsReady || lessonPlaybackStatus === "loading" || lessonPlaybackStatus === "playing"}
-              onClick={() => {
-                if (lessonPlaybackStatus === "paused") {
-                  resume();
-                } else {
-                  startLessonSequence(0, lesson.sentences.length - 1);
-                }
-              }}
-              type="button"
-            >
-              {lessonPlaybackStatus === "paused" ? "Resume" : "Play lesson"}
-            </button>
-            <button
-              className="secondary-button"
-              disabled={lessonPlaybackStatus !== "playing"}
-              onClick={pause}
-              type="button"
-            >
-              Pause
-            </button>
-            <button
-              className="secondary-button"
-              disabled={!lessonAssetsReady}
-              onClick={() => startLessonSequence(lessonSentenceIndex, lessonSentenceIndex)}
-              type="button"
-            >
-              Replay sentence
-            </button>
-            <button
-              className="secondary-button"
-              disabled={!lessonAssetsReady || lessonSentenceIndex === 0}
-              onClick={() => startLessonSequence(lessonSentenceIndex - 1, lessonSentenceIndex - 1)}
-              type="button"
-            >
-              Previous
-            </button>
-            <button
-              className="secondary-button"
-              disabled={!lessonAssetsReady || lessonSentenceIndex === lesson.sentences.length - 1}
-              onClick={() => startLessonSequence(lessonSentenceIndex + 1, lessonSentenceIndex + 1)}
-              type="button"
-            >
-              Next
-            </button>
-          </div>
+          {(() => {
+            const signedWords = lesson.sentences[lessonSentenceIndex].sign_words.filter(
+              (word) => lessonMotionCacheRef.current.get(word) != null,
+            );
+            const chapterHasSigns = lesson.sentences.some((sentence) =>
+              sentence.sign_words.some((word) => lessonMotionCacheRef.current.get(word) != null),
+            );
+            return (
+              <>
+                <p className="lesson-playback-label">
+                  {chapterHasSigns
+                    ? "Key words in ISL (unverified), not a full translation"
+                    : "Captions only"}
+                </p>
+                {signedWords.length > 0 && (
+                  <div aria-label="Key words signed" className="lesson-word-list">
+                    {signedWords.map((word, index) => {
+                      const active =
+                        lessonWordIndex !== null &&
+                        lesson.sentences[lessonSentenceIndex].sign_words[lessonWordIndex] === word;
+                      return (
+                        <button
+                          aria-current={active ? "step" : undefined}
+                          className={`lesson-word-chip available${active ? " active" : ""}`}
+                          key={`${word}-${index}`}
+                          onClick={() => playPracticeWord(word)}
+                          type="button"
+                        >
+                          {word}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <div className="lesson-playback-controls">
+                  {chapterHasSigns && (
+                    <button
+                      disabled={
+                        !lessonAssetsReady ||
+                        lessonPlaybackStatus === "loading" ||
+                        lessonPlaybackStatus === "playing"
+                      }
+                      onClick={() => {
+                        if (lessonPlaybackStatus === "paused") {
+                          resume();
+                        } else {
+                          startLessonSequence(0, lesson.sentences.length - 1);
+                        }
+                      }}
+                      type="button"
+                    >
+                      {lessonPlaybackStatus === "paused" ? "Resume" : "Play lesson"}
+                    </button>
+                  )}
+                  {chapterHasSigns && (
+                    <button
+                      className="secondary-button"
+                      disabled={lessonPlaybackStatus !== "playing"}
+                      onClick={pause}
+                      type="button"
+                    >
+                      Pause
+                    </button>
+                  )}
+                  {chapterHasSigns && (
+                    <button
+                      className="secondary-button"
+                      disabled={!lessonAssetsReady}
+                      onClick={() => startLessonSequence(lessonSentenceIndex, lessonSentenceIndex)}
+                      type="button"
+                    >
+                      Replay sentence
+                    </button>
+                  )}
+                  <button
+                    className="secondary-button"
+                    disabled={!lessonAssetsReady || lessonSentenceIndex === 0}
+                    onClick={() => {
+                      if (chapterHasSigns) {
+                        startLessonSequence(lessonSentenceIndex - 1, lessonSentenceIndex - 1);
+                      } else {
+                        setLessonSentenceIndex(lessonSentenceIndex - 1);
+                      }
+                    }}
+                    type="button"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    className="secondary-button"
+                    disabled={
+                      !lessonAssetsReady || lessonSentenceIndex === lesson.sentences.length - 1
+                    }
+                    onClick={() => {
+                      if (chapterHasSigns) {
+                        startLessonSequence(lessonSentenceIndex + 1, lessonSentenceIndex + 1);
+                      } else {
+                        setLessonSentenceIndex(lessonSentenceIndex + 1);
+                      }
+                    }}
+                    type="button"
+                  >
+                    Next
+                  </button>
+                </div>
+              </>
+            );
+          })()}
           <label className="lesson-speed-control" htmlFor="lesson-playback-speed">
             <span>Speed <strong>{lessonSpeed.toFixed(1)}×</strong></span>
             <input
@@ -769,7 +807,7 @@ export default function LessonSigner({
               {currentMotion?.classification === "verified-isl"
                 ? "Playing reviewed motion"
                 : isLessonMode && lessonWordHasMotion === false
-                  ? "Sign not available · text fallback"
+                  ? "Captions only"
                   : isLessonMode && lessonPlaybackStatus === "playing"
                     ? "Playing chapter lesson"
                     : currentMotion

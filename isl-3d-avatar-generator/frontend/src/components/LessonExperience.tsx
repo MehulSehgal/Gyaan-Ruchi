@@ -122,7 +122,6 @@ export default function LessonExperience() {
           <div className="lesson-meta">
             <span>◷ &nbsp;5 minute lesson</span>
             <span>◉ &nbsp;Camera-free</span>
-            <span className="review-needed">Draft · educator review needed</span>
           </div>
         </div>
 

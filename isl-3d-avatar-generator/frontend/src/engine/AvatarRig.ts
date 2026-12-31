@@ -74,68 +74,106 @@ function capsuleSegment(
   return mesh;
 }
 
+function taperedLimbSegment(
+  parent: THREE.Object3D,
+  name: string,
+  length: number,
+  topRadius: number,
+  bottomRadius: number,
+  material: THREE.Material,
+): THREE.Mesh {
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(topRadius, bottomRadius, length, 24),
+    material,
+  );
+  mesh.name = name;
+  mesh.position.y = -length / 2;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
 function makeFinger(
   hand: THREE.Group,
   side: Side,
   finger: Finger,
   x: number,
+  baseY: number,
   length: number,
   joints: Map<string, THREE.Object3D>,
 ): void {
   const isThumb = finger === "Thumb";
   const base = new THREE.Group();
   base.name = `${side}${finger}1`;
-  base.position.set(x, isThumb ? -0.105 : -0.195, isThumb ? 0.018 : 0);
+  base.position.set(x, baseY, isThumb ? 0.024 : 0.004);
   if (isThumb) {
-    base.rotation.z = side === "left" ? 0.52 : -0.52;
-    base.rotation.x = 0.2;
-    base.rotation.y = side === "left" ? -0.22 : 0.22;
+    base.rotation.z = side === "left" ? 0.58 : -0.58;
+    base.rotation.x = 0.24;
+    base.rotation.y = side === "left" ? -0.32 : 0.32;
   } else {
-    // Gently curved rest pose with fingers close together
-    base.rotation.x = 0.2;
+    // Gently curved natural rest pose
+    base.rotation.x = 0.18;
   }
   hand.add(base);
-  const segRatios = isThumb ? [0.4, 0.34, 0.26] : [0.42, 0.32, 0.26];
-  const segRadii = isThumb ? [0.029, 0.025, 0.022] : [0.025, 0.022, 0.019];
+
+  // Two visible bone segments for thumb; three for the four fingers
+  const visibleSegments = isThumb ? 2 : 3;
+  const segRatios = isThumb ? [0.54, 0.46, 0] : [0.44, 0.32, 0.24];
+  const segRadii = isThumb
+    ? [0.029, 0.025, 0.021]
+    : [0.025, 0.022, 0.0185];
+  const tipRadii = isThumb
+    ? [0.025, 0.021, 0.02]
+    : [0.022, 0.0185, 0.016];
+
   let pivot = base;
   for (let index = 1; index <= 3; index += 1) {
     const name = `${side}${finger}${index}`;
-    const segmentLength = length * segRatios[index - 1];
-    const radius = segRadii[index - 1];
     pivot.name = name;
     joints.set(name, pivot);
-    // Smooth overlapping capsule segments (no separate joint balls)
-    const mesh = new THREE.Mesh(
-      new THREE.CapsuleGeometry(radius, Math.max(segmentLength - radius * 0.4, 0.012), 10, 18),
-      skinMaterial,
-    );
-    mesh.name = `${name}Bone`;
-    mesh.position.y = -segmentLength * 0.5;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    pivot.add(mesh);
-    if (index < 3) {
-      const child = new THREE.Group();
-      child.name = `${side}${finger}${index + 1}`;
-      child.position.y = -segmentLength;
-      child.rotation.x = index === 1 ? 0.24 : 0.16;
-      pivot.add(child);
-      pivot = child;
-    } else {
-      sphere(
-        pivot,
-        `${side}${finger}Tip`,
-        [0, -segmentLength, 0],
-        [radius, radius * 1.1, radius],
-        skinMaterial,
-      );
+
+    if (index <= visibleSegments) {
+      const segmentLength = length * segRatios[index - 1];
+      const topR = segRadii[index - 1];
+      const botR = tipRadii[index - 1];
+
+      // Matching rounded knuckle cap overlapping smoothly with previous segment
+      sphere(pivot, `${name}Cap`, [0, 0, 0], [topR, topR * 0.96, topR], skinMaterial);
+      taperedLimbSegment(pivot, `${name}Bone`, segmentLength, topR, botR, skinMaterial);
+
+      if (index < visibleSegments) {
+        const child = new THREE.Group();
+        child.name = `${side}${finger}${index + 1}`;
+        child.position.y = -segmentLength;
+        child.rotation.x = index === 1 ? 0.24 : 0.16;
+        pivot.add(child);
+        pivot = child;
+      } else {
+        // Rounded fingertip
+        sphere(
+          pivot,
+          `${side}${finger}Tip`,
+          [0, -segmentLength, 0],
+          [botR, botR * 1.15, botR],
+          skinMaterial,
+        );
+        if (isThumb) {
+          // Keep Thumb3 registered for full motion-data compatibility
+          const virtualTip = new THREE.Group();
+          virtualTip.name = `${side}Thumb3`;
+          virtualTip.position.y = -segmentLength;
+          pivot.add(virtualTip);
+          pivot = virtualTip;
+        }
+      }
     }
   }
 }
 
 const UPPER_ARM_LENGTH = 0.48;
 const FOREARM_LENGTH = 0.42;
-const SHOULDER_OFFSET_X = 0.42;
+const SHOULDER_OFFSET_X = 0.4;
 const TORSO_CLEAR_RX = 0.41;
 const TORSO_CLEAR_RZ = 0.4;
 
@@ -146,53 +184,37 @@ function makeHand(
 ): THREE.Group {
   const hand = new THREE.Group();
   hand.name = `${side}Hand`;
-  hand.position.set(0, 0.01, 0);
-  // Palms face inward toward thighs at rest
+  hand.position.set(0, 0.008, 0);
+  // Naturally orient palms inward toward torso/signing space at rest
   hand.rotation.y = side === "left" ? Math.PI / 2 : -Math.PI / 2;
-  hand.scale.setScalar(0.85);
+  hand.scale.setScalar(0.86);
   wrist.add(hand);
 
-  // Smooth rounded cartoon palm narrowing seamlessly into the wrist
-  const wristBridge = new THREE.Mesh(
-    new THREE.SphereGeometry(0.056, 20, 16),
-    skinMaterial,
-  );
-  wristBridge.name = `${side}WristBridge`;
-  wristBridge.position.set(0, -0.02, 0);
-  wristBridge.scale.set(1.15, 0.9, 0.72);
-  wristBridge.castShadow = true;
-  wristBridge.receiveShadow = true;
-  hand.add(wristBridge);
-
-  const palm = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 24, 20),
-    skinMaterial,
-  );
-  palm.name = `${side}Palm`;
-  palm.position.set(0, -0.115, 0);
-  palm.scale.set(0.105, 0.115, 0.048);
-  palm.castShadow = true;
-  palm.receiveShadow = true;
-  hand.add(palm);
-
-  // Smooth thumb fillet joining thumb cleanly to side of palm
   const s = side === "left" ? 1 : -1;
-  const thumbBase = new THREE.Mesh(
-    new THREE.SphereGeometry(0.042, 16, 14),
+
+  // Seamless wrist-to-palm cuff matching the forearm end diameter
+  taperedLimbSegment(hand, `${side}WristCuff`, 0.06, 0.052, 0.072, skinMaterial);
+  sphere(hand, `${side}WristSmooth`, [0, -0.005, 0], [0.052, 0.048, 0.046], skinMaterial);
+
+  // Sculpted 3D palm with realistic thickness (not a flat paddle)
+  sphere(hand, `${side}Palm`, [0, -0.115, 0], [0.112, 0.115, 0.056], skinMaterial);
+  // Softly arched knuckle ridge connecting all 4 finger roots cleanly
+  sphere(hand, `${side}KnuckleArch`, [0, -0.195, 0.003], [0.106, 0.036, 0.044], skinMaterial);
+  // Thenar eminence (thumb muscle pad) blending the thumb smoothly into the palm
+  sphere(
+    hand,
+    `${side}ThumbPad`,
+    [s * 0.074, -0.105, 0.024],
+    [0.05, 0.068, 0.044],
     skinMaterial,
   );
-  thumbBase.name = `${side}ThumbBase`;
-  thumbBase.position.set(s * 0.08, -0.1, 0.016);
-  thumbBase.scale.set(1.1, 1.15, 0.85);
-  thumbBase.castShadow = true;
-  thumbBase.receiveShadow = true;
-  hand.add(thumbBase);
 
-  makeFinger(hand, side, "Thumb", s * 0.095, 0.165, joints);
-  makeFinger(hand, side, "Index", s * 0.068, 0.175, joints);
-  makeFinger(hand, side, "Middle", s * 0.023, 0.195, joints);
-  makeFinger(hand, side, "Ring", -s * 0.023, 0.18, joints);
-  makeFinger(hand, side, "Little", -s * 0.068, 0.145, joints);
+  // Five distinct, properly spaced fingers scaled accurately to the palm
+  makeFinger(hand, side, "Thumb", s * 0.098, -0.112, 0.155, joints);
+  makeFinger(hand, side, "Index", s * 0.076, -0.198, 0.18, joints);
+  makeFinger(hand, side, "Middle", s * 0.026, -0.205, 0.2, joints);
+  makeFinger(hand, side, "Ring", -s * 0.026, -0.199, 0.184, joints);
+  makeFinger(hand, side, "Little", -s * 0.076, -0.186, 0.148, joints);
   return hand;
 }
 
@@ -200,13 +222,19 @@ function makeArm(root: THREE.Group, side: Side, joints: Map<string, THREE.Object
   const sign = side === "left" ? -1 : 1;
   const shoulder = new THREE.Group();
   shoulder.name = `${side}Shoulder`;
-  shoulder.position.set(sign * SHOULDER_OFFSET_X, 1.57, 0);
+  shoulder.position.set(sign * SHOULDER_OFFSET_X, 1.56, 0);
   shoulder.rotation.z = sign * 0.08;
   shoulder.rotation.x = -0.06;
   root.add(shoulder);
   joints.set(shoulder.name, shoulder);
-  sphere(shoulder, `${side}ShoulderJoint`, [0, 0, 0], [0.095, 0.095, 0.095], skinMaterial);
-  capsuleSegment(shoulder, `${side}UpperArm`, UPPER_ARM_LENGTH, 0.072, skinMaterial);
+
+  // Grounded shirt shoulder cap & short sleeve attaching arm seamlessly to torso
+  sphere(shoulder, `${side}ShoulderCap`, [-sign * 0.02, 0, 0], [0.125, 0.125, 0.125], shirtMaterial);
+  taperedLimbSegment(shoulder, `${side}Sleeve`, 0.21, 0.108, 0.096, shirtMaterial);
+  sphere(shoulder, `${side}SleeveCuff`, [0, -0.205, 0], [0.096, 0.026, 0.096], shirtMaterial);
+
+  // Continuous tapered upper arm blending smoothly into elbow
+  taperedLimbSegment(shoulder, `${side}UpperArm`, UPPER_ARM_LENGTH, 0.082, 0.064, skinMaterial);
 
   const elbow = new THREE.Group();
   elbow.name = `${side}Elbow`;
@@ -214,15 +242,17 @@ function makeArm(root: THREE.Group, side: Side, joints: Map<string, THREE.Object
   elbow.rotation.x = -0.22;
   shoulder.add(elbow);
   joints.set(elbow.name, elbow);
-  sphere(elbow, `${side}ElbowJoint`, [0, 0, 0], [0.06, 0.06, 0.06], skinMaterial);
-  capsuleSegment(elbow, `${side}Forearm`, FOREARM_LENGTH, 0.052, skinMaterial);
+  sphere(elbow, `${side}ElbowJoint`, [0, 0, 0], [0.064, 0.064, 0.064], skinMaterial);
+
+  // Continuous tapered forearm blending smoothly into wrist
+  taperedLimbSegment(elbow, `${side}Forearm`, FOREARM_LENGTH, 0.064, 0.044, skinMaterial);
 
   const wrist = new THREE.Group();
   wrist.name = `${side}Wrist`;
   wrist.position.y = -FOREARM_LENGTH;
   elbow.add(wrist);
   joints.set(wrist.name, wrist);
-  sphere(wrist, `${side}WristJoint`, [0, 0, 0], [0.038, 0.038, 0.038], skinMaterial);
+  sphere(wrist, `${side}WristJoint`, [0, 0, 0], [0.044, 0.044, 0.044], skinMaterial);
   makeHand(wrist, side, joints);
 }
 
@@ -434,7 +464,7 @@ export class AvatarRig {
 
     const qS = new THREE.Quaternion(rawS[0], rawS[1], rawS[2], rawS[3]).normalize();
     const qE = new THREE.Quaternion(rawE[0], rawE[1], rawE[2], rawE[3]).normalize();
-    const shoulderPos = new THREE.Vector3(sign * SHOULDER_OFFSET_X, 1.57, 0);
+    const shoulderPos = new THREE.Vector3(sign * SHOULDER_OFFSET_X, 1.56, 0);
 
     // Derive wrist target from landmark-retargeted arm pose (exact rest lengths)
     const upperVec = new THREE.Vector3(0, -UPPER_ARM_LENGTH, 0).applyQuaternion(qS);

@@ -604,6 +604,13 @@ export default function LessonSigner({
               : lessonAssetError || "Loading local motion files…"}
           </p>
           <p className="lesson-gloss-disclaimer">{lesson.gloss_status}</p>
+          <p className="lesson-gloss-disclaimer">
+            Word-motion support credit (unverified until signer-reviewed):{" "}
+            <a href="https://zenodo.org/records/4010759" rel="noreferrer" target="_blank">
+              INCLUDE dataset (AI4Bharat, IIT Madras)
+            </a>{" "}
+            · CC BY 4.0.
+          </p>
         </section>
         <textarea
           id="signer-text"

@@ -120,4 +120,5 @@ TODO
 Claude: pitch deck edits, starter code, draft lesson sentences and glosses.
 
 ## Clip credits
-TODO
+- [INCLUDE: A Large Scale Dataset for Indian Sign Language Recognition](https://zenodo.org/records/4010759) — AI4Bharat / IIT Madras (Sridhar et al., ACM MM 2020), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Any word motions derived from INCLUDE remain marked **unverified** until reviewed by a Deaf ISL educator.
+- Sample preview (`hello how are you`): ISLVT v1 (Prachi Waghmare and Ashwini Deshpande, Mendeley Data, 2024), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Unverified research preview.

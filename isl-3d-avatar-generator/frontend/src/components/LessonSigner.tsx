@@ -50,8 +50,10 @@ export default function LessonSigner({
   const [loop, setLoop] = useState(true);
   const [isLessonMode, setIsLessonMode] = useState(false);
   const [lessonAssetsReady, setLessonAssetsReady] = useState(false);
+  const availableWordsRef = useRef<Set<string>>(new Set());
   const [availablePracticeWords, setAvailablePracticeWords] = useState<string[]>([]);
   const [activePracticeWord, setActivePracticeWord] = useState<string | null>(null);
+  const [failedWordCard, setFailedWordCard] = useState<string | null>(null);
   const [lessonAssetError, setLessonAssetError] = useState("");
   const [lessonSentenceIndex, setLessonSentenceIndex] = useState(0);
   const [lessonWordIndex, setLessonWordIndex] = useState<number | null>(null);
@@ -193,7 +195,37 @@ export default function LessonSigner({
     setLessonPlaybackMessage("Lesson playback complete. Replay a sentence or start again.");
   }
 
-  function loadLessonSentence(sentenceIndex: number, sequence: number) {
+  async function fetchWordMotion(word: string): Promise<MotionClip | null> {
+    if (lessonMotionCacheRef.current.has(word)) {
+      return lessonMotionCacheRef.current.get(word) ?? null;
+    }
+    if (!availableWordsRef.current.has(word)) {
+      lessonMotionCacheRef.current.set(word, null);
+      return null;
+    }
+    try {
+      const response = await fetch(`/lesson-motions/${encodeURIComponent(word)}.json`);
+      if (!response.ok) {
+        throw new Error(`Could not load ${word} motion (${response.status}).`);
+      }
+      const motion: unknown = await response.json();
+      if (
+        !validateMotion(motion) ||
+        (motion.classification !== "verified-isl" &&
+          motion.classification !== "source-derived-unverified") ||
+        motion.gloss.toUpperCase() !== word
+      ) {
+        throw new Error(`${word} motion is invalid or mismatched.`);
+      }
+      lessonMotionCacheRef.current.set(word, motion);
+      return motion;
+    } catch {
+      lessonMotionCacheRef.current.set(word, null);
+      return null;
+    }
+  }
+
+  async function loadLessonSentence(sentenceIndex: number, sequence: number) {
     if (sequence !== lessonSequenceRef.current || !lessonActiveRef.current) return;
     const sentence = lesson.sentences[sentenceIndex];
     if (!sentence) {
@@ -204,9 +236,13 @@ export default function LessonSigner({
     }
     lessonSentenceIndexRef.current = sentenceIndex;
     setLessonSentenceIndex(sentenceIndex);
-    lessonMotionsRef.current = sentence.sign_words.map(
-      (word) => lessonMotionCacheRef.current.get(word) ?? null,
+    setLessonStatus("loading");
+    setLessonPlaybackMessage("Loading sign motions…");
+    const motions = await Promise.all(
+      sentence.sign_words.map((word) => fetchWordMotion(word)),
     );
+    if (sequence !== lessonSequenceRef.current || !lessonActiveRef.current) return;
+    lessonMotionsRef.current = motions;
     setLessonStatus("playing");
     startLessonWord(0, sequence);
   }
@@ -262,8 +298,7 @@ export default function LessonSigner({
 
   useEffect(() => {
     let cancelled = false;
-    const words = [...new Set(lesson.sentences.flatMap((sentence) => sentence.sign_words))];
-    async function preloadLessonMotions() {
+    async function loadManifest() {
       try {
         const manifestResponse = await fetch("/lesson-motions/manifest.json");
         if (!manifestResponse.ok) {
@@ -281,40 +316,16 @@ export default function LessonSigner({
         ) {
           throw new Error("The local motion manifest is invalid.");
         }
-        const availableWords = new Set(manifest.words);
-        await Promise.all(
-          words.map(async (word) => {
-            if (!availableWords.has(word)) {
-              lessonMotionCacheRef.current.set(word, null);
-              return;
-            }
-            const response = await fetch(`/lesson-motions/${encodeURIComponent(word)}.json`);
-            if (!response.ok) {
-              throw new Error(`Could not load ${word} motion (${response.status}).`);
-            }
-            const motion: unknown = await response.json();
-            if (
-              !validateMotion(motion) ||
-              (motion.classification !== "verified-isl" &&
-                motion.classification !== "source-derived-unverified") ||
-              motion.gloss.toUpperCase() !== word
-            ) {
-              throw new Error(`${word} motion is invalid, mismatched, or not a supported sign clip.`);
-            }
-            lessonMotionCacheRef.current.set(word, motion);
-          }),
-        );
         if (!cancelled) {
-          setAvailablePracticeWords(
-            manifest.words.filter((word) => lessonMotionCacheRef.current.get(word) != null).sort(),
-          );
+          availableWordsRef.current = new Set(manifest.words);
+          setAvailablePracticeWords([...manifest.words].sort());
           setLessonAssetError("");
           setLessonAssetsReady(true);
         }
       } catch (error) {
         if (!cancelled) {
           const message =
-            error instanceof Error ? error.message : "Local lesson motion files could not be loaded.";
+            error instanceof Error ? error.message : "Local lesson motion manifest could not be loaded.";
           setLessonAssetError(message);
           setLessonPlaybackMessage(message);
           setLessonStatus("error");
@@ -323,7 +334,7 @@ export default function LessonSigner({
         }
       }
     }
-    void preloadLessonMotions();
+    void loadManifest();
     return () => {
       cancelled = true;
     };
@@ -351,13 +362,22 @@ export default function LessonSigner({
     }
   }, []);
 
-  function playPracticeWord(word: string) {
-    const motion = lessonMotionCacheRef.current.get(word);
-    if (!motion) return;
+  async function playPracticeWord(word: string) {
     stopLessonSequence();
+    setFailedWordCard(null);
     setActivePracticeWord(word);
     setResearchSource(null);
     setMessageKind("info");
+    setMessage(`Loading sign for ${word}…`);
+    const motion = await fetchWordMotion(word);
+    if (!motion) {
+      activeMotionRef.current = null;
+      setCurrentMotion(null);
+      setCaptionText(word);
+      setFailedWordCard(word);
+      setMessage(`${word}: could not load motion file. Showing text card.`);
+      return;
+    }
     setMessage(`${word}: playing source-derived ISL motion marked unverified.`);
     activeMotionRef.current = motion;
     setCurrentMotion(motion);
@@ -366,7 +386,7 @@ export default function LessonSigner({
     if (player) {
       player.setSpeed(playbackSpeed);
       player.setLoop(false);
-      player.loadWithBlend(motion);
+      player.loadWithBlend(motion, 0.25);
       player.play();
       setPlaybackStatus(player.getPlaybackStatus());
     }
@@ -544,10 +564,10 @@ export default function LessonSigner({
           </p>
           {(() => {
             const signedWords = lesson.sentences[lessonSentenceIndex].sign_words.filter(
-              (word) => lessonMotionCacheRef.current.get(word) != null,
+              (word) => availableWordsRef.current.has(word),
             );
             const chapterHasSigns = lesson.sentences.some((sentence) =>
-              sentence.sign_words.some((word) => lessonMotionCacheRef.current.get(word) != null),
+              sentence.sign_words.some((word) => availableWordsRef.current.has(word)),
             );
             return (
               <>
@@ -689,6 +709,13 @@ export default function LessonSigner({
               value={lessonSpeed}
             />
           </label>
+          {failedWordCard && (
+            <div className="missing-sign-card" role="status">
+              <strong>{failedWordCard}</strong>
+              <span>Motion could not be loaded</span>
+              <small>Showing text card instead.</small>
+            </div>
+          )}
           <p
             aria-live="polite"
             className={lessonPlaybackStatus === "error" ? "lesson-playback-status error" : "lesson-playback-status"}

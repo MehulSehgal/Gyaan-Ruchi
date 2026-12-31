@@ -169,7 +169,7 @@ export default function LessonSigner({ lesson }: LessonSignerProps) {
     setActiveLabel(word);
     playerRef.current.setSpeed(lessonSpeedRef.current);
     playerRef.current.setLoop(false);
-    playerRef.current.loadWithBlend(motion, 0.25);
+    playerRef.current.loadWithBlend(motion, 0.3);
     playerRef.current.play();
   }
 
@@ -278,7 +278,7 @@ export default function LessonSigner({ lesson }: LessonSignerProps) {
     setActiveLabel(item.isWordSign ? item.word : `${item.word} (${item.letter})`);
     playerRef.current.setSpeed(lessonSpeedRef.current);
     playerRef.current.setLoop(false);
-    playerRef.current.loadWithBlend(motion, item.isWordSign ? 0.25 : 0.12);
+    playerRef.current.loadWithBlend(motion, item.isWordSign ? 0.3 : 0.14);
     playerRef.current.play();
   }
 
@@ -354,7 +354,7 @@ export default function LessonSigner({ lesson }: LessonSignerProps) {
     if (playerRef.current) {
       playerRef.current.setSpeed(lessonSpeedRef.current);
       playerRef.current.setLoop(false);
-      playerRef.current.loadWithBlend(motion, 0.25);
+      playerRef.current.loadWithBlend(motion, 0.3);
       playerRef.current.play();
     }
   }

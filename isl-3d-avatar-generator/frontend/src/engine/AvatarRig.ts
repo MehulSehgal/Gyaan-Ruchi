@@ -447,7 +447,7 @@ export class AvatarRig {
     this.pushOutsideTorso(wristTarget, sign);
 
     const toWrist = wristTarget.clone().sub(shoulderPos);
-    const maxReach = UPPER_ARM_LENGTH + FOREARM_LENGTH - 0.006;
+    const maxReach = UPPER_ARM_LENGTH + FOREARM_LENGTH - 0.045;
     const minReach = Math.abs(UPPER_ARM_LENGTH - FOREARM_LENGTH) + 0.08;
     const d = THREE.MathUtils.clamp(toWrist.length(), minReach, maxReach);
     const dir = toWrist.lengthSq() > 1e-6
@@ -466,8 +466,8 @@ export class AvatarRig {
     const h = Math.sqrt(Math.max(0, UPPER_ARM_LENGTH * UPPER_ARM_LENGTH - a * a));
     const midPoint = shoulderPos.clone().addScaledVector(dir, a);
 
-    // Pole vector: upper arms relaxed near torso, elbows down and slightly out
-    const pole = new THREE.Vector3(sign * 0.72, -0.68, 0.14).normalize();
+    // Pole vector: elbows relaxed and bent, close to body, down and slightly out
+    const pole = new THREE.Vector3(sign * 0.62, -0.76, 0.16).normalize();
     let bendDir = pole.clone().addScaledVector(dir, -pole.dot(dir));
     if (bendDir.lengthSq() < 1e-4) {
       bendDir = new THREE.Vector3(sign, 0, 0.25).normalize();
@@ -536,10 +536,10 @@ export class AvatarRig {
       euler.y = THREE.MathUtils.clamp(euler.y, -1.35, 1.35);
       euler.z = THREE.MathUtils.clamp(euler.z, -0.45, 0.45);
     } else if (name.endsWith("Wrist")) {
-      // Prevent excessive wrist twisting
-      euler.x = THREE.MathUtils.clamp(euler.x, -1.15, 1.15);
-      euler.y = THREE.MathUtils.clamp(euler.y, -0.95, 0.95);
-      euler.z = THREE.MathUtils.clamp(euler.z, -0.85, 0.85);
+      // Keep wrists aligned with forearm unless sign needs a bend
+      euler.x = THREE.MathUtils.clamp(euler.x, -0.9, 0.9);
+      euler.y = THREE.MathUtils.clamp(euler.y, -0.7, 0.7);
+      euler.z = THREE.MathUtils.clamp(euler.z, -0.65, 0.65);
     } else if (name.endsWith("Shoulder")) {
       euler.x = THREE.MathUtils.clamp(euler.x, -2.9, 1.4);
       euler.y = THREE.MathUtils.clamp(euler.y, -2.0, 2.0);

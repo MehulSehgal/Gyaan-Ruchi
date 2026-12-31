@@ -148,7 +148,7 @@ export default function LessonSigner({
     activeMotionRef.current = motion;
     player.setSpeed(lessonSpeedRef.current);
     player.setLoop(false);
-    player.loadWithBlend(motion);
+    player.loadWithBlend(motion, 0.25);
     player.play();
     setPlaybackStatus("playing");
     setLessonPlaybackMessage(
@@ -188,6 +188,7 @@ export default function LessonSigner({
     }
     lessonActiveRef.current = false;
     setLessonStatus("ended");
+    playerRef.current?.returnToRest(0.35);
     setLessonPlaybackMessage("Lesson playback complete. Replay a sentence or start again.");
   }
 
@@ -343,6 +344,8 @@ export default function LessonSigner({
       lessonWordHasMotionRef.current
     ) {
       advanceLessonWord(lessonSequenceRef.current);
+    } else if (status === "ended" && !lessonModeRef.current && activeMotionRef.current) {
+      playerRef.current?.returnToRest(0.35);
     }
   }, []);
 

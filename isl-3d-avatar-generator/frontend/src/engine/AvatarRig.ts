@@ -376,17 +376,20 @@ export class AvatarRig {
     for (const hand of this.handGroups) {
       const side = hand.name.startsWith("left") ? "left" : "right";
       let forwardOffset = 0;
-      for (const fingertip of this.fingertips) {
-        if (!fingertip.name.startsWith(side)) continue;
-        const position = fingertip.getWorldPosition(new THREE.Vector3());
-        if (position.y < 1.02 || position.y > 1.76) continue;
-        const radiusX = 0.39;
-        const radiusZ = 0.36;
+      const checkPoints = [
+        hand,
+        ...this.fingertips.filter((tip) => tip.name.startsWith(side)),
+      ];
+      for (const point of checkPoints) {
+        const position = point.getWorldPosition(new THREE.Vector3());
+        if (position.y < 0.78 || position.y > 1.82) continue;
+        const radiusX = 0.4;
+        const radiusZ = 0.37;
         const normalizedX = position.x / radiusX;
         const insideSide = 1 - normalizedX * normalizedX;
         if (insideSide <= 0) continue;
         const frontSurface = radiusZ * Math.sqrt(insideSide);
-        forwardOffset = Math.max(forwardOffset, frontSurface + 0.025 - position.z);
+        forwardOffset = Math.max(forwardOffset, frontSurface + 0.04 - position.z);
       }
       if (forwardOffset <= 0 || !hand.parent) continue;
       const parentRotation = hand.parent.getWorldQuaternion(new THREE.Quaternion()).invert();

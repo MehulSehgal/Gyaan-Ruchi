@@ -14,6 +14,9 @@ export class MotionPlayer {
   private blendFrom: Record<string, [number, number, number, number]> | null = null;
   private blendFaceFrom: MotionClip["frames"][number]["face"] = null;
   private blendDuration = 0;
+  private returningToRest = false;
+  private restStartedAt = 0;
+  private restDuration = 0.35;
 
   constructor(private readonly rig: AvatarRig) {}
 
@@ -37,6 +40,7 @@ export class MotionPlayer {
     this.blendFrom = null;
     this.blendFaceFrom = null;
     this.blendDuration = 0;
+    this.returningToRest = false;
     this.reset();
   }
 
@@ -58,6 +62,7 @@ export class MotionPlayer {
     this.status = "idle";
     this.timelineAtStart = 0;
     this.pausedAt = 0;
+    this.returningToRest = false;
     this.rig.setPose(currentPose);
     this.rig.setFace(this.blendFaceFrom);
   }
@@ -102,6 +107,7 @@ export class MotionPlayer {
     this.blendFrom = null;
     this.blendFaceFrom = null;
     this.blendDuration = 0;
+    this.returningToRest = false;
     this.rig.resetPose();
   }
 
@@ -120,7 +126,31 @@ export class MotionPlayer {
     this.loop = loop;
   }
 
+  returnToRest(duration = 0.35, now = performance.now()): void {
+    this.blendFrom = this.rig.getPose();
+    this.blendFaceFrom = this.rig.getFace();
+    this.restStartedAt = now;
+    this.restDuration = Math.max(0.05, Math.min(duration, 1));
+    this.returningToRest = true;
+    this.motion = null;
+    this.status = "idle";
+  }
+
   update(now: number): void {
+    if (this.returningToRest && this.blendFrom) {
+      const amount = Math.min((now - this.restStartedAt) / (this.restDuration * 1000), 1);
+      const eased = amount * amount * (3 - 2 * amount);
+      this.rig.setPose(
+        MotionInterpolator.blendPoses(this.blendFrom, this.rig.getNeutralPose(), eased),
+      );
+      this.rig.setFace(MotionInterpolator.blendFace(this.blendFaceFrom, null, eased));
+      if (amount >= 1) {
+        this.returningToRest = false;
+        this.blendFrom = null;
+        this.blendFaceFrom = null;
+      }
+      return;
+    }
     if (!this.motion || this.status !== "playing") return;
     let time = this.currentTime(now);
     if (time >= this.motion.duration) {
